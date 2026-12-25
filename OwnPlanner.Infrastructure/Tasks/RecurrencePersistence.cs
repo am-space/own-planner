@@ -10,8 +10,11 @@ public sealed class TaskOccurrenceFactRow
 	public DateOnly OccurrenceDate { get; set; }
 	public TaskOccurrenceStatus Status { get; set; }
 	public DateTime? CompletedAt { get; set; }
+	public TaskClassification? ClassificationAtCompletion { get; set; }
+	public Guid? GoalIdAtCompletion { get; set; }
 
-	public TaskOccurrenceFact ToFact() => new(new(TaskId, OccurrenceDate), Status, CompletedAt);
+	public TaskOccurrenceFact ToFact() => new(new(TaskId, OccurrenceDate), Status, CompletedAt,
+		ClassificationAtCompletion, GoalIdAtCompletion);
 }
 
 /// <summary>Explicit stable storage shape; dates use System.Text.Json's ISO DateOnly representation.</summary>

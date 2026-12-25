@@ -114,4 +114,43 @@ public sealed class RecurringTaskItemTests
 		ordinary.Reopen();
 		ordinary.IsCompleted.Should().BeFalse();
 	}
+
+	[Theory] // TASK-COLOR-08: Replace and Resume both create the successor through this method.
+	[InlineData(false)]
+	[InlineData(true)]
+	public void SuccessorInheritsClassificationAndIsThenIndependent(bool resume)
+	{
+		var old = Series();
+		old.SetClassification(TaskClassification.Excluded);
+		if (resume) old.Complete();
+
+		var successor = old.CreateRecurrenceSuccessor(new(old.Recurrence!.Rule, new(2026, 3, 1), null, old.Recurrence.MissedPolicy));
+		successor.Classification.Should().Be(TaskClassification.Excluded);
+		successor.ClassificationAtCompletion.Should().BeNull(); successor.GoalIdAtCompletion.Should().BeNull();
+
+		successor.SetClassification(TaskClassification.Red);
+		old.Classification.Should().Be(TaskClassification.Excluded);
+	}
+
+	[Fact] // TASK-COLOR-08
+	public void ConfiguringASeriesKeepsTheChosenClassification()
+	{
+		var task = new TaskItem("Train", Guid.NewGuid());
+		task.SetClassification(TaskClassification.Green);
+		task.ConfigureRecurrence(Series().Recurrence!);
+		task.Classification.Should().Be(TaskClassification.Green);
+	}
+
+	[Theory] // TASK-COLOR-10
+	[InlineData(false)]
+	[InlineData(true)]
+	public void AdministrativeClosureNeverCreatesACompletionSnapshot(bool trash)
+	{
+		var task = Series();
+		task.SetClassification(TaskClassification.Green); task.SetGoalId(Guid.NewGuid());
+		if (trash) task.Trash(); else task.Complete();
+		task.IsCompleted.Should().BeTrue();
+		task.ClassificationAtCompletion.Should().BeNull();
+		task.GoalIdAtCompletion.Should().BeNull();
+	}
 }

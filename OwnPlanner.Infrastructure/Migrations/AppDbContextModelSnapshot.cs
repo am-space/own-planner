@@ -189,6 +189,14 @@ namespace OwnPlanner.Infrastructure.Migrations
                     b.Property<Guid?>("ActiveTaskListId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Classification")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<int?>("ClassificationAtCompletion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("TEXT");
 
@@ -205,6 +213,9 @@ namespace OwnPlanner.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("GoalId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("GoalIdAtCompletion")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsCompleted")
@@ -341,7 +352,13 @@ namespace OwnPlanner.Infrastructure.Migrations
                     b.Property<DateOnly>("OccurrenceDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ClassificationAtCompletion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("GoalIdAtCompletion")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
