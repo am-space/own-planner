@@ -29,6 +29,10 @@ describe.
 
 ## Plans
 
+The [OpenSpec pilot](openspec.md) starts with task colors. Pilot changes use
+[`openspec/changes/`](../openspec/changes/) and publish current behavior in
+[`openspec/specs/`](../openspec/specs/). The plan lifecycle below covers other work.
+
 Active implementation plans live directly in `docs/` as `*-plan.md`:
 
 No active implementation plans are currently listed.

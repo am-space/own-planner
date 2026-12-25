@@ -72,6 +72,12 @@ jobs:
           cache: npm
           cache-dependency-path: OwnPlanner.Web/ownplanner.web.client/package-lock.json
 
+      - name: Validate OpenSpec changes and specifications
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: |
+          npm exec --yes --ignore-scripts --package=@fission-ai/openspec@2.4.2 -- openspec validate --all --strict
+
       - name: Install and restore dependencies
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}

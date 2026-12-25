@@ -1,0 +1,37 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Follow AGENTS.md and the closest component guidance. The issue or direct request
+  explains the outcome. During the pilot the OpenSpec change owns the requirements,
+  design and tasks. Do not maintain a parallel docs/*-plan.md for the same scope.
+  Keep business rules in Domain or Application. Infrastructure owns EF Core and SDKs.
+  Resolve planning data through the authenticated session and user-bound AppDbContext.
+  Preserve HTTP and MCP compatibility across the web, console and stdio paths.
+  Mark unresolved product or contract decisions with NEEDS CLARIFICATION.
+  Do not begin implementation while any such marker remains in the change.
+
+rules:
+  proposal:
+    - Link the source issue or identify the direct request. State the outcome, boundaries and exclusions.
+    - Identify affected capabilities and reuse existing spec paths where applicable.
+  specs:
+    - 'For each new capability, include a meaningful ## Purpose section before ## ADDED Requirements so the archived spec passes strict validation.'
+    - 'Start each requirement heading with a stable unique ID, e.g. "### Requirement: TASK-COLOR-03 Preserve the selected color". Preserve IDs across edits and never recycle them.'
+    - Give each requirement observable scenarios with inputs, actions and expected results that an independent tester can use without source code or internal class names.
+    - Cover relevant error, empty, compatibility and cross-user isolation cases.
+  design:
+    - Explain affected layers, ownership, transport compatibility, migrations and risks where applicable. Record durable architectural decisions in an ADR when shipped.
+  tasks:
+    - Map each requirement ID to implementation and test evidence. Include text acceptance cases before implementation.
+    - Include focused checks, full verification and documentation updates.
+
+operations:
+  apply:
+    guidance:
+      - Review the scenarios with the author before coding. Resolve all NEEDS CLARIFICATION markers first.
+      - Update changed requirements before code. Reference requirement IDs in tests and run ./scripts/verify.sh --all.
+  archive:
+    guidance:
+      - Check implementation and test evidence with the openspec-verify-change skill before archiving.
+      - Sync the shipped behavior into openspec/specs/ and archive the change in the implementation PR. Run openspec validate --all --strict afterwards.

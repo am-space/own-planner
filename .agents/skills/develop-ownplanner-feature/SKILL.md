@@ -7,9 +7,17 @@ description: Plan, review, implement, and verify an OwnPlanner feature or use ca
 
 Execute an issue-driven feature as a traceable sequence: intake, plan, plan review, implementation, verification, and handoff. Touch only the layers required by the behavior.
 
-## Treat the Issue as the Contract
+## Select the planning workflow
 
-- Treat the repository issue as the canonical record of the outcome, acceptance criteria, discussion, and implementation history.
+Use [the OpenSpec pilot](../../../docs/openspec.md) for the first task-color change or any
+change explicitly selected for OpenSpec. Use the existing plan workflow for other work.
+For the pilot, the issue or direct request provides the outcome and discussion. The OpenSpec
+change owns acceptance criteria, design and tasks. Read the relevant current specs and
+`openspec/config.yaml`. Do not also create or promote a `docs/*-plan.md` for that scope.
+
+## Read the Issue
+
+- Keep the issue as the canonical record of the outcome, discussion and implementation history. Outside the pilot it also owns the acceptance criteria.
 - Treat GitHub Project fields such as Status, Priority, Size, and Iteration as planning context, not as a duplicate feature specification.
 - Follow parent issues, sub-issues, dependencies, linked plans, ADRs, and prior pull requests when they affect scope.
 - Use a Project draft only for discovery. Ask the user to convert it to a repository issue before creating a branch or pull request that must close it.
@@ -42,7 +50,11 @@ Do not silently edit the issue, Project fields, relationships, or comments. Exte
 
 ### 3. Create the Implementation Plan
 
-Create or update the active task plan before editing feature code. Make every step independently verifiable and include:
+For OpenSpec, use explore and propose to prepare `openspec/changes/<name>/`. Use the proposal
+for scope, delta specs for observable scenarios, design for technical decisions and tasks for
+the ordered work and tests. Assign stable requirement IDs, write text test cases against them
+before coding and mark unresolved decisions with `NEEDS CLARIFICATION`. Follow the proposal
+skill's planning boundary. For other features create or update the active task plan. Make every step independently verifiable and include:
 
 - a one-sentence intended outcome;
 - an acceptance-criteria-to-change/test mapping;
@@ -69,7 +81,10 @@ Perform a distinct review pass and revise the plan until all applicable checks p
 - Tests and documentation are proportional to the change.
 - The plan contains no unrelated cleanup.
 
-Share the reviewed plan concisely while working. Continue without waiting for approval when the issue is clear and the actions are already authorized; request direction for material product choices or expanded scope.
+Share the reviewed plan concisely. For OpenSpec, review scenarios with the author, resolve all
+`NEEDS CLARIFICATION` markers and run `openspec validate --all --strict` before applying the
+change. Outside the pilot continue when the issue is clear and the actions are authorized.
+Request direction for material product choices or expanded scope.
 
 Do not begin feature implementation until this review is complete.
 
@@ -81,9 +96,12 @@ Do not begin feature implementation until this review is complete.
 4. Keep transport adapters thin and reuse Application behavior across HTTP, MCP, console, and stdio paths.
 5. Generate required migrations with `dotnet ef migrations add ... --context <context>`.
 6. Preserve nullability, async contracts, structured logging, and existing public behavior unless the issue requires a change.
-7. Update plan status as work progresses and revise the plan when discovery changes the implementation.
+7. Track progress in the selected plan. In the pilot use the apply skill, update requirements before changing behavior and cite requirement IDs in tests.
 
 ### 6. Verify the Feature
+
+For OpenSpec use `openspec-verify-change` to check implementation and tests against each
+requirement ID. Strict CLI validation checks structure only.
 
 Read [references/validation-matrix.md](references/validation-matrix.md), run focused checks during development, then run the full repository verification before delivery:
 
@@ -101,8 +119,9 @@ Before handoff:
 2. Inspect the complete diff for accidental files, unrelated cleanup, generated artifacts, secrets, and contract changes.
 3. Confirm relevant docs describe the shipped behavior rather than the original plan.
 4. For a durable architectural decision, create or update an ADR that describes the implementation as built. Make the ADR land with `Status: Accepted` when the implementation pull request merges. If it replaces an earlier ADR, set the earlier ADR's status to `Superseded by ADR-NNNN` and link the decisions.
-5. Archive a completed `docs/*-plan.md` in the implementation pull request according to `docs/AGENTS.md`, including the required banner and ADR link. Use `git mv` and never delete the historical plan. These changes become canonical when the pull request merges; do not leave a shipped plan active on `master`.
-6. Re-run affected verification after review fixes.
+5. For OpenSpec, sync the approved specs and archive the change in the implementation PR with `openspec-archive-change`. Review the resulting current specs, update links and rerun `openspec validate --all --strict`.
+6. Outside the pilot, archive a completed `docs/*-plan.md` in the implementation pull request according to `docs/AGENTS.md`, including the required banner and ADR link. Use `git mv` and never delete the historical plan. These changes become canonical when the pull request merges; do not leave a shipped plan active on `master`.
+7. Re-run affected verification after review fixes.
 
 ### 8. Hand Off Through the Issue Lifecycle
 
@@ -118,4 +137,4 @@ Commit, push, create a pull request, or change GitHub Project state only when au
 
 ## Definition of Done
 
-Consider the feature complete only when the reviewed issue scope is implemented, affected tests and full verification pass, documentation reflects the resulting behavior, every required ADR lands with the correct shipped status, every completed active plan is archived, the final diff is clean and scoped, and any unverified or deferred work is explicitly reported.
+Consider the feature complete only when the reviewed issue scope is implemented, affected tests and full verification pass, documentation reflects the resulting behavior, every required ADR lands with the correct shipped status, the selected plan or OpenSpec change is archived and current specs are synced where applicable, the final diff is clean and scoped, and any unverified or deferred work is explicitly reported.

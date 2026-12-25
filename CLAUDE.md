@@ -116,6 +116,14 @@ Append `--startup-project <path>` if the startup project can't be inferred.
 
 ## Documentation process
 
+For the task-color pilot and changes explicitly using OpenSpec, follow
+[the shared workflow](docs/openspec.md) and `openspec/config.yaml`. Use the project skills in
+`.claude/skills/` from `/openspec-explore` through `/openspec-verify-change` and
+`/openspec-archive-change`. Keep the plan in `openspec/changes/<name>/` only. Resolve all
+`NEEDS CLARIFICATION` markers and review the scenarios with the author before coding.
+
+The following plan lifecycle applies to work outside the pilot.
+
 Docs in `docs/` include **backlog proposals** (`docs/backlog/*-plan.md`, potential work with no
 implementation commitment), **active plans** (`docs/*-plan.md`, approved or actively pursued work),
 **ADRs** (`docs/adr/NNNN-*.md`, durable records of a decision as shipped — start from

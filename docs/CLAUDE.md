@@ -5,6 +5,9 @@ this file holds the mechanics.
 
 Keep [`README.md`](README.md) current when adding, moving, renaming, or removing documentation.
 
+For OpenSpec changes use [the shared pilot rules](AGENTS.md#openspec-pilot) in place of
+the plan promotion and archive steps below.
+
 ## Four kinds of docs
 
 | Kind | Location | Lifecycle |

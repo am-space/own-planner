@@ -5,6 +5,15 @@ this file holds the mechanics.
 
 Keep [`README.md`](README.md) current when adding, moving, renaming, or removing documentation.
 
+## OpenSpec pilot
+
+For the task-color pilot and other explicitly selected OpenSpec changes, follow
+[the pilot workflow](openspec.md). Use one change under `openspec/changes/` in place of
+an active plan here. When moving a slice out of a backlog proposal, link the change and
+keep only the remaining scope in the backlog. Update the link to the current spec on archive.
+Record durable technical decisions in ADRs and link to specs from guides. Keep historical
+plans intact. The promotion and plan archive steps below apply to the existing plan workflow.
+
 ## Four kinds of docs
 
 | Kind | Location | Lifecycle |

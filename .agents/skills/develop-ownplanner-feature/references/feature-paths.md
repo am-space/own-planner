@@ -56,5 +56,6 @@ Keep business invariants on the backend. Treat frontend validation as user feedb
 - Create an ADR from `docs/adr/template.md` for a durable architectural decision and make it land with `Status: Accepted` when the implementation pull request merges.
 - When a new ADR replaces an earlier decision, mark the earlier ADR as `Superseded by ADR-NNNN` and link the two records.
 - Keep speculative or inactive knowledge in `docs/backlog/`.
-- Archive completed plans in the implementation pull request through `git mv` and add the banner and ADR link required by `docs/AGENTS.md`; never leave a shipped plan active on `master`.
+- For the OpenSpec pilot, follow [the shared workflow](../../../../docs/openspec.md) to sync specs and archive the change in the implementation pull request.
+- Outside the pilot, archive completed plans in the implementation pull request through `git mv` and add the banner and ADR link required by `docs/AGENTS.md`; never leave a shipped plan active on `master`.
 - Avoid a documentation change when existing reference docs already describe the resulting behavior accurately.

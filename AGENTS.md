@@ -147,6 +147,16 @@ Read the closest applicable `AGENTS.md` before changing a component:
 
 ## Documentation process
 
+Use [the OpenSpec pilot](docs/openspec.md) for the first task-color change and any other
+change explicitly selected for OpenSpec. Read `openspec/config.yaml` and the relevant
+`openspec/specs/` before proposing changes. The issue or direct request explains why.
+Keep acceptance scenarios, design and tasks in `openspec/changes/<name>/`. Review the
+requirements with the author and resolve all `NEEDS CLARIFICATION` markers before coding.
+Verify against requirement IDs, sync specs and archive in the implementation PR.
+Run `openspec validate --all --strict` before and after archive.
+
+The following plan lifecycle applies to work outside the pilot.
+
 Docs in `docs/` include **backlog proposals** (`docs/backlog/*-plan.md`, potential work with no
 implementation commitment), **active plans** (`docs/*-plan.md`, approved or actively pursued work),
 **ADRs** (`docs/adr/NNNN-*.md`, durable records of a decision as shipped — start from
