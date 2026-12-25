@@ -29,7 +29,10 @@ describe.
 
 ## Plans
 
-The [OpenSpec pilot](openspec.md) starts with task colors. Pilot changes use
+The [OpenSpec pilot](openspec.md) starts with [task colors, V1.1](../openspec/changes/add-task-colors/proposal.md).
+Review the [acceptance scenarios](../openspec/changes/add-task-colors/specs/task-colors/spec.md),
+[design](../openspec/changes/add-task-colors/design.md) and [tasks](../openspec/changes/add-task-colors/tasks.md).
+Pilot changes use
 [`openspec/changes/`](../openspec/changes/) and publish current behavior in
 [`openspec/specs/`](../openspec/specs/). The plan lifecycle below covers other work.
 
@@ -39,8 +42,12 @@ No active implementation plans are currently listed.
 
 Potential work without an implementation commitment lives in `backlog/`:
 
-No backlog proposals are currently listed. Knowledge management will be developed in a separate
-repository; the former OwnPlanner proposals are preserved under [Historical plans](#historical-plans).
+- [Task colors, V1.2](backlog/task-colors-plan.md) — suggest classifications during planning and find the next green step.
+- [Task color analytics, V1.3](backlog/task-color-analytics-plan.md) — review activity by goal and correct historical classifications.
+- [Goal types, V2](backlog/goal-types-plan.md) — tailor planning and reflection to development and maintenance goals.
+
+Knowledge management will be developed in a separate repository; the former OwnPlanner proposals
+are preserved under [Historical plans](#historical-plans).
 
 When backlog work becomes active, move its plan into `docs/`. When it ships, record the implemented
 decision in an ADR and move the original plan into `archive/`.
