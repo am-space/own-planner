@@ -27,7 +27,7 @@ public sealed class TaskGoalLinkServiceTests
 		linked.DueAt.Should().Be(task.DueAt);
 		linked.FocusAt.Should().Be(task.FocusAt);
 		await _tasks.Received(1).LinkToActiveGoalAsync(task.Id, goal, ct);
-		await _tasks.DidNotReceive().UpdateAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>());
+		await _tasks.DidNotReceive().MutateAsync(Arg.Any<Guid>(), Arg.Any<Action<TaskItem>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
 		await _tasks.DidNotReceive().GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
 	}
 
@@ -43,7 +43,7 @@ public sealed class TaskGoalLinkServiceTests
 		_tasks.LinkToActiveGoalAsync(task, goal, ct).Returns(new TaskGoalLinkResult(status));
 		var act = () => Service.LinkAsync(task, goal, ct);
 		await act.Should().ThrowAsync<Exception>().WithMessage(message);
-		await _tasks.DidNotReceive().UpdateAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>());
+		await _tasks.DidNotReceive().MutateAsync(Arg.Any<Guid>(), Arg.Any<Action<TaskItem>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
 	}
 
 	[Fact]
@@ -54,6 +54,6 @@ public sealed class TaskGoalLinkServiceTests
 		_tasks.LinkToActiveGoalAsync(id, goal, cancellation.Token).Returns(Task.FromCanceled<TaskGoalLinkResult>(cancellation.Token));
 		var act = () => Service.LinkAsync(id, goal, cancellation.Token);
 		await act.Should().ThrowAsync<OperationCanceledException>();
-		await _tasks.DidNotReceive().UpdateAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>());
+		await _tasks.DidNotReceive().MutateAsync(Arg.Any<Guid>(), Arg.Any<Action<TaskItem>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
 	}
 }

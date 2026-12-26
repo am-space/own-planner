@@ -46,6 +46,7 @@ public sealed partial class DirectToolMcpAdapterTests
 		var result = ParseJsonElement(await a.CallToolAsync("weekly_review_apply", args, ct));
 		result.GetProperty("applied").GetBoolean().Should().BeTrue();
 		result.GetProperty("occurrence").GetProperty("id").GetProperty("taskId").GetGuid().Should().Be(own);
+		result.GetProperty("occurrence").GetProperty("classificationAtCompletion").GetString().Should().Be("Undecided"); // TASK-COLOR-10
 		result.GetProperty("occurrence").GetProperty("completedAt").GetDateTime().Should().Be(TenantTestUtcNow.AddHours(-2));
 		ParseJsonElement(await a.CallToolAsync("weekly_review_apply", args, ct)).GetProperty("applied").GetBoolean().Should().BeFalse();
 		foreach (var (user, id, expected) in new[] { ("review-a", own, 1), ("review-b", foreign, 0) })

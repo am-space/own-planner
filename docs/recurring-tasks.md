@@ -96,6 +96,14 @@ clock snapshot. A future scheduled occurrence can be completed now, with the act
 Retries preserve the first successful timestamp; a skipped-to-completed correction updates the existing fact atomically.
 Historical corrections never reopen a parent or resume a series.
 
+Completing an occurrence, from chat, MCP or Weekly Review, also records the series' current
+classification and goal in the fact. A retry returns the original fact unchanged. A
+skipped-to-completed correction records the values known when the correction is registered, not those
+of the scheduled date. Skipped and cancelled facts, and administrative series closure, have no snapshot.
+Classification belongs to the whole series, and Replace/Resume copies only the current value. Changing
+it advances the series revision without changing `UpdatedAt`, so an open Weekly Review occurrence
+guard or successor preview must be refreshed.
+
 Parent `FocusAt` remains a manual calendar focus on the stored series; it does not move or override
 occurrence dates. Parent `DueAt` remains a distinct deadline instant on the series, never inferred
 from an occurrence date and never multiplied into one deadline per occurrence. Unified reads distinguish
@@ -420,12 +428,12 @@ their prior serialization. Missing nullable fields remain omitted under SDK defa
 
 | Tool | Contract |
 | --- | --- |
-| `recurring_task_create` | Required title/list/start/frequency/missedPolicy; insert one configured parent. Optional description, importance, goal and inclusive end. No generated child tasks or inferred deadlines |
+| `recurring_task_create` | Required title/list/start/frequency/missedPolicy; insert one configured parent. Optional description, importance, goal, inclusive end and explicit classification. No generated child tasks or inferred deadlines |
 | `recurring_task_configure` | Atomically configure an existing active ordinary task; reject existing series, closed/Trash/unavailable-list targets |
 | `recurring_task_get` | Parent fields, schedule and predecessor/successor links, including closed history; no reconciliation |
 | `planning_work_query` | Required bounded startDate/endExclusiveDate; shared mixed projection, filters, exact counts and offset/limit (1–100), optional full retained prefix |
-| `task_occurrence_get` | Recorded fact by original taskId/occurrenceDate; a missing fact is not inferred completed or eligible |
-| `task_occurrence_history` | Explicit ScheduledDate or CompletionTime basis, matching bounded date or instant boundaries, exact pages and metadata |
+| `task_occurrence_get` | Recorded fact by original taskId/occurrenceDate; a missing fact is not inferred completed or eligible. Completed facts include `classificationAtCompletion`/`goalIdAtCompletion`; an absent classification means no snapshot |
+| `task_occurrence_history` | Explicit ScheduledDate or CompletionTime basis, matching bounded date or instant boundaries, exact pages and metadata; the same completion snapshot per fact |
 | `task_occurrence_complete` | Composite identity; optional explicitly supplied actual completedAt with offset, not future; retry preserves first timestamp, explicit skipped correction allowed on closed/predecessor series |
 | `task_occurrence_cancel` | Composite identity; only eligible unresolved work, no completion timestamp or series termination |
 | `recurring_task_successor_preview` | Read-only Replace/Resume proposal, original affected facts, both possible schedules and snapshot token |

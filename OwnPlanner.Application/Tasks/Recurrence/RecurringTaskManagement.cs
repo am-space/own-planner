@@ -15,10 +15,12 @@ public sealed record RecurringTaskDetails(TaskItemDto Task, RecurrenceSchedule S
 /// <summary>Host-bound creation/configuration and schedule intent mapping shared across transports.</summary>
 public interface IRecurringTaskManagement
 {
-	/// <summary>Inserts exactly one configured parent. Policy is required; archived/missing lists reject creation.</summary>
+	/// <summary>Inserts exactly one configured parent. Policy is required; archived/missing lists reject creation.
+	/// An omitted classification stays Undecided.</summary>
 	Task<RecurringTaskDetails> CreateAsync(string title, Guid taskListId, DateOnly startDate,
 		RecurringRuleInput rule, MissedOccurrencePolicy missedPolicy, DateOnly? endDate = null,
-		string? description = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default);
+		string? description = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default,
+		TaskClassification classification = TaskClassification.Undecided);
 	/// <summary>Atomically configures an active ordinary task. Existing series require a successor instead.</summary>
 	Task<RecurringTaskDetails> ConfigureAsync(Guid taskId, DateOnly startDate, RecurringRuleInput rule,
 		MissedOccurrencePolicy missedPolicy, DateOnly? endDate = null, CancellationToken ct = default);
@@ -41,12 +43,14 @@ public sealed class RecurringTaskManagement(ITaskItemRepository tasks, ITaskList
 {
 	public async Task<RecurringTaskDetails> CreateAsync(string title, Guid taskListId, DateOnly startDate,
 		RecurringRuleInput rule, MissedOccurrencePolicy missedPolicy, DateOnly? endDate = null,
-		string? description = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default)
+		string? description = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default,
+		TaskClassification classification = TaskClassification.Undecided)
 	{
 		var schedule = new RecurrenceSchedule(await BuildRuleAsync(rule, ct), startDate, endDate, missedPolicy);
 		var list = await lists.GetAsync(taskListId, ct);
 		if (list is null || list.IsArchived) throw new KeyNotFoundException("Available task list not found.");
 		var task = new TaskItem(title, taskListId, description, isImportant: isImportant, goalId: goalId);
+		task.SetClassification(classification);
 		task.ConfigureRecurrence(schedule);
 		await tasks.AddAsync(task, ct);
 		return Details(task);

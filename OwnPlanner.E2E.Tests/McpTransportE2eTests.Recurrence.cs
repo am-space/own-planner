@@ -31,6 +31,7 @@ public sealed partial class McpTransportE2eTests
 		using var directFacts = JsonDocument.Parse(await direct.CallToolAsync("task_occurrence_history", new Dictionary<string, object?>
 			{ ["basis"] = "ScheduledDate", ["startDate"] = start, ["endExclusiveDate"] = DateOnly.Parse(start).AddDays(14).ToString("yyyy-MM-dd"), ["taskId"] = id }, ct));
 		JsonElement.DeepEquals(facts.GetProperty("items"), directFacts.RootElement.GetProperty("items")).Should().BeTrue("DateOnly, status and UTC fact serialization agree across transports");
+		facts.GetProperty("items")[0].GetProperty("fact").GetProperty("classificationAtCompletion").GetString().Should().Be("Green");
 		await AssertForeignRecurrenceDenied(clientB, id, source.GetProperty("task").GetProperty("taskListId").GetGuid(), start, ct);
 		var directDefinitions = await direct.ListToolDetailsAsync(ct);
 		foreach (var tool in (await clientA.ListToolsAsync(cancellationToken: ct)).Where(t => IsRecurrenceTool(t.Name)))
@@ -63,6 +64,7 @@ public sealed partial class McpTransportE2eTests
 				var recorded = await CallAsync(client, "task_occurrence_get", new() { ["taskId"] = id, ["occurrenceDate"] = date }, ct);
 				recorded.GetProperty("id").GetProperty("occurrenceDate").GetString().Should().Be(date);
 				recorded.GetProperty("completedAt").GetString().Should().EndWith("Z");
+				recorded.GetProperty("classificationAtCompletion").GetString().Should().Be("Green");
 			}
 			await using (var client = await McpClient.CreateAsync(CreateStdioTransport(root, "b"), cancellationToken: ct))
 				await AssertForeignRecurrenceDenied(client, id, source.GetProperty("task").GetProperty("taskListId").GetGuid(), date, ct);
@@ -77,7 +79,7 @@ public sealed partial class McpTransportE2eTests
 		var context = await CallAsync(client, "context_create", new() { ["name"] = "Recurrence transport", ["type"] = "Area" }, ct);
 		var list = await CallAsync(client, "tasklist_create", new() { ["contextId"] = context.GetProperty("id").GetGuid(), ["title"] = "Recurrence transport" }, ct);
 		var create = new Dictionary<string, object?> { ["title"] = "Transport recurrence — 日本語", ["taskListId"] = list.GetProperty("id").GetGuid(),
-			["startDate"] = D(today), ["frequency"] = "Weekly", ["weekdays"] = new[] { today.DayOfWeek.ToString() }, ["missedPolicy"] = "RetainEachObligation" };
+			["startDate"] = D(today), ["frequency"] = "Weekly", ["weekdays"] = new[] { today.DayOfWeek.ToString() }, ["missedPolicy"] = "RetainEachObligation", ["classification"] = "Green" };
 		var source = await CallAsync(client, "recurring_task_create", create, ct);
 		var id = source.GetProperty("task").GetProperty("id").GetGuid();
 		var query = new Dictionary<string, object?> { ["startDate"] = D(today), ["endExclusiveDate"] = D(today.AddDays(14)), ["taskId"] = id, ["limit"] = 1 };

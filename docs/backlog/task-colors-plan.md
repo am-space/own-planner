@@ -2,7 +2,7 @@
 
 **Status:** Backlog
 
-[Предложение V1.1](../../openspec/changes/add-task-colors/proposal.md) и [спецификация](../../openspec/changes/add-task-colors/specs/task-colors/spec.md) описывают ручной выбор и снимки выполнения. Здесь остаётся планирование. [V1.3](task-color-analytics-plan.md) описывает аналитику, [V2](goal-types-plan.md) — типы целей.
+[Действующая спецификация V1.1](../../openspec/specs/task-colors/spec.md) описывает ручной выбор и снимки выполнения. Здесь остаётся планирование. [V1.3](task-color-analytics-plan.md) описывает аналитику, [V2](goal-types-plan.md) — типы целей.
 
 ## Пользовательский сценарий
 

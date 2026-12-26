@@ -3,6 +3,7 @@ using NSubstitute;
 using OwnPlanner.Application.Common;
 using OwnPlanner.Application.Planner;
 using OwnPlanner.Domain.Goals;
+using OwnPlanner.Domain.Tasks;
 
 namespace OwnPlanner.Application.Tests.Planner;
 
@@ -48,6 +49,21 @@ public class PlannerReadServiceTests
 		var service = new PlannerReadService(_store);
 
 		var action = () => service.QueryTasksAsync(new PlannerTaskQuery(Status: (PlannerTaskStatus)999));
+
+		await action.Should().ThrowAsync<ArgumentOutOfRangeException>();
+		await _store.DidNotReceive().QueryTasksAsync(Arg.Any<PlannerTaskQuery>(), Arg.Any<CancellationToken>());
+	}
+
+	[Fact] // TASK-COLOR-04
+	public async Task QueryTasksAsync_PassesClassificationAndRejectsUndefinedValues()
+	{
+		var service = new PlannerReadService(_store);
+		await service.QueryTasksAsync(new PlannerTaskQuery(Search: " x ", Classification: TaskClassification.Excluded), TestContext.Current.CancellationToken);
+		await _store.Received(1).QueryTasksAsync(
+			Arg.Is<PlannerTaskQuery>(query => query != null && query.Search == "x" && query.Classification == TaskClassification.Excluded), Arg.Any<CancellationToken>());
+		_store.ClearReceivedCalls();
+
+		var action = () => service.QueryTasksAsync(new PlannerTaskQuery(Classification: (TaskClassification)9));
 
 		await action.Should().ThrowAsync<ArgumentOutOfRangeException>();
 		await _store.DidNotReceive().QueryTasksAsync(Arg.Any<PlannerTaskQuery>(), Arg.Any<CancellationToken>());

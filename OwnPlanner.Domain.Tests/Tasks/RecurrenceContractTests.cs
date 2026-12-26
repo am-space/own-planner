@@ -177,4 +177,32 @@ public sealed class RecurrenceContractTests
 		cycle.Should().Throw<ArgumentException>();
 		missingId.Should().Throw<ArgumentException>();
 	}
+
+	[Fact] // TASK-COLOR-10, TASK-COLOR-11
+	public void CompletionSnapshotDistinguishesNoGoalFromMissingHistory()
+	{
+		var id = new TaskOccurrenceId(Guid.NewGuid(), new(2026, 11, 13));
+		var goal = Guid.NewGuid();
+		var linked = new TaskOccurrenceFact(id, TaskOccurrenceStatus.Completed, DateTime.UnixEpoch, TaskClassification.Green, goal);
+		linked.ClassificationAtCompletion.Should().Be(TaskClassification.Green); linked.GoalIdAtCompletion.Should().Be(goal);
+		var unlinked = new TaskOccurrenceFact(id, TaskOccurrenceStatus.Completed, DateTime.UnixEpoch, TaskClassification.Undecided);
+		unlinked.ClassificationAtCompletion.Should().Be(TaskClassification.Undecided); unlinked.GoalIdAtCompletion.Should().BeNull();
+		new TaskOccurrenceFact(id, TaskOccurrenceStatus.Completed, DateTime.UnixEpoch).ClassificationAtCompletion.Should().BeNull();
+	}
+
+	[Theory] // TASK-COLOR-10
+	[InlineData(TaskOccurrenceStatus.Skipped)]
+	[InlineData(TaskOccurrenceStatus.Cancelled)]
+	public void InvalidCompletionSnapshotsAreRejected(TaskOccurrenceStatus status)
+	{
+		var id = new TaskOccurrenceId(Guid.NewGuid(), new(2026, 11, 13));
+		Action unperformed = () => new TaskOccurrenceFact(id, status, null, TaskClassification.Undecided);
+		Action unperformedGoal = () => new TaskOccurrenceFact(id, status, null, null, Guid.NewGuid());
+		Action goalOnly = () => new TaskOccurrenceFact(id, TaskOccurrenceStatus.Completed, DateTime.UnixEpoch, null, Guid.NewGuid());
+		Action undefined = () => new TaskOccurrenceFact(id, TaskOccurrenceStatus.Completed, DateTime.UnixEpoch, (TaskClassification)4);
+		unperformed.Should().Throw<ArgumentException>();
+		unperformedGoal.Should().Throw<ArgumentException>();
+		goalOnly.Should().Throw<ArgumentException>();
+		undefined.Should().Throw<ArgumentOutOfRangeException>();
+	}
 }

@@ -19,6 +19,18 @@ public class TaskItem : EntityBase
 	public DateTime? FocusAt { get; private set; } // My Day feature: nullable focus date
 	/// <summary>Optional soft reference to a Goal. No FK constraint — stale references are acceptable.</summary>
 	public Guid? GoalId { get; private set; }
+	/// <summary>The user's current choice, shared by every occurrence of a series and independent of the goal.</summary>
+	public TaskClassification Classification { get; private set; }
+	/// <summary>
+	/// Classification when an ordinary task was completed. Null on a completed task means that it was completed
+	/// before snapshots existed; a series never has one because its occurrence facts carry their own.
+	/// </summary>
+	public TaskClassification? ClassificationAtCompletion { get; private set; }
+	/// <summary>
+	/// Goal when an ordinary task was completed, as a soft reference. Null means that there was no goal
+	/// only when <see cref="ClassificationAtCompletion"/> is present.
+	/// </summary>
+	public Guid? GoalIdAtCompletion { get; private set; }
 	/// <summary>Immutable series configuration. Null retains ordinary-task behavior.</summary>
 	public RecurrenceSchedule? Recurrence { get; private set; }
 	/// <summary>Exclusive prefix processed under RecurrenceCalendarKey; not occurrence history.</summary>
@@ -41,6 +53,7 @@ public class TaskItem : EntityBase
 		if (schedule.IsEmpty) throw new ArgumentException("A successor must have valid creation bounds.", nameof(schedule));
 		var retired = Recurrence.ShortenBefore(schedule.StartDate);
 		var successor = new TaskItem(Title, TaskListId, Description, isImportant: IsImportant, goalId: GoalId);
+		successor.Classification = Classification;
 		successor.ConfigureRecurrence(schedule);
 		successor.RecurrencePredecessorTaskId = Id;
 		Recurrence = retired;
@@ -130,13 +143,30 @@ public class TaskItem : EntityBase
 		Touch();
 	}
 
+	/// <summary>
+	/// Changes only the current classification. UpdatedAt is deliberately kept: it orders task lists and
+	/// guards open weekly reviews. A completion snapshot is never affected.
+	/// </summary>
+	public void SetClassification(TaskClassification classification)
+	{
+		if (!Enum.IsDefined(classification)) throw new ArgumentOutOfRangeException(nameof(classification));
+		if (TrashedAt.HasValue)
+			throw new InvalidOperationException("A trashed task must be restored before it can be classified.");
+		Classification = classification;
+	}
+
 	public void Complete()
 	{
 		if (!IsCompleted)
 		{
 			IsCompleted = true;
 			// A series ends administratively; only occurrence facts represent performed work.
-			CompletedAt = Recurrence is null ? DateTime.UtcNow : null;
+			if (Recurrence is null)
+			{
+				CompletedAt = DateTime.UtcNow;
+				ClassificationAtCompletion = Classification;
+				GoalIdAtCompletion = GoalId;
+			}
 			Touch();
 		}
 	}
@@ -149,6 +179,8 @@ public class TaskItem : EntityBase
 		{
 			IsCompleted = false;
 			CompletedAt = null;
+			ClassificationAtCompletion = null;
+			GoalIdAtCompletion = null;
 			Touch();
 		}
 	}

@@ -29,6 +29,8 @@ import type {
   PlannerNoteSummary,
   PlannerNoteDetail,
   PlannerFilterOptions,
+  TaskClassification,
+  TaskClassificationResult,
   TelegramConnectionStatus,
   TelegramConnectionLink,
   TrashedTask,
@@ -132,6 +134,13 @@ class ApiService {
     return this.getPlannerJson(`tasks/${encodeURIComponent(id)}`);
   }
 
+  /** Saves only the color of a task or series and returns the value the server confirmed. */
+  async setTaskClassification(id: string, classification: TaskClassification): Promise<TaskClassificationResult> {
+    const response = await this.mutatePlannerTask(
+      `tasks/${encodeURIComponent(id)}/classification`, 'PUT', { classification });
+    return await response.json() as TaskClassificationResult;
+  }
+
   async getTaskTrash(offset = 0, limit = 25): Promise<PagedResult<TrashedTask>> {
     return this.getPlannerJson('tasks/trash', { offset, limit });
   }
@@ -144,12 +153,18 @@ class ApiService {
     await this.mutatePlannerTask(`tasks/trash/${encodeURIComponent(id)}`, 'DELETE');
   }
 
-  private async mutatePlannerTask(path: string, method: 'POST' | 'DELETE'): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/planner/${path}`, { method, credentials: 'include' });
+  private async mutatePlannerTask(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: object): Promise<Response> {
+    const response = await fetch(`${this.baseUrl}/planner/${path}`, {
+      method,
+      credentials: 'include',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
     if (!response.ok) {
       const error = await response.json().catch(() => ({})) as { detail?: string; title?: string };
       throw new ApiError(error.detail || error.title || 'Task operation failed', response.status);
     }
+    return response;
   }
 
   async getPlannerGoals(query: PlannerGoalQuery): Promise<PagedResult<PlannerGoalSummary>> {

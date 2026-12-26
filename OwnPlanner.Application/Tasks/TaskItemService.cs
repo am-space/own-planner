@@ -16,7 +16,7 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 	private readonly ITaskItemRepository _repository = repository;
 	private readonly ITaskListRepository _taskListRepository = taskListRepository;
 
-	public async Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default)
+	public async Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided)
 	{
 		// Validate that the task list exists
 		var taskList = await _taskListRepository.GetAsync(taskListId, ct);
@@ -24,6 +24,7 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 			throw new KeyNotFoundException($"TaskList {taskListId} not found");
 
 		var item = new TaskItem(title, taskListId, description, dueAt, isImportant, goalId);
+		item.SetClassification(classification);
 		await _repository.AddAsync(item, ct);
 		return Map(item);
 	}
@@ -48,70 +49,68 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 
 	public async Task<TaskItemDto> UpdateAsync(Guid id, string? title = null, string? description = null, DateTime? dueAt = null, bool? isImportant = null, Guid? goalId = null, bool clearGoalId = false, CancellationToken ct = default, bool clearDueAt = false)
 	{
-		var item = await _repository.GetAsync(id, ct) ?? throw new KeyNotFoundException($"Task {id} not found");
-
-		if (title is not null)
-			item.SetTitle(title);
-		if (description is not null)
-			item.SetDescription(description);
-		if (clearDueAt)
-			item.SetDueAt(null);
-		else if (dueAt is not null)
-			item.SetDueAt(dueAt);
-		if (isImportant.HasValue)
-			item.SetImportant(isImportant.Value);
-		if (clearGoalId)
-			item.SetGoalId(null);
-		else if (goalId.HasValue)
-			item.SetGoalId(goalId.Value);
-
-		await _repository.UpdateAsync(item, ct);
-		return Map(item);
+		return Map(await ChangeAsync(id, item =>
+		{
+			if (title is not null)
+				item.SetTitle(title);
+			if (description is not null)
+				item.SetDescription(description);
+			if (clearDueAt)
+				item.SetDueAt(null);
+			else if (dueAt is not null)
+				item.SetDueAt(dueAt);
+			if (isImportant.HasValue)
+				item.SetImportant(isImportant.Value);
+			if (clearGoalId)
+				item.SetGoalId(null);
+			else if (goalId.HasValue)
+				item.SetGoalId(goalId.Value);
+		}, ct));
 	}
+
+	public async Task<TaskItemDto> SetClassificationAsync(Guid id, TaskClassification classification, CancellationToken ct = default)
+		=> Map(await ChangeAsync(id, item => item.SetClassification(classification), ct));
 
 	public async Task AssignToListAsync(Guid taskId, Guid taskListId, CancellationToken ct = default)
 	{
-		var item = await _repository.GetAsync(taskId, ct) ?? throw new KeyNotFoundException($"Task {taskId} not found");
-		
+		_ = await _repository.GetAsync(taskId, ct) ?? throw new KeyNotFoundException($"Task {taskId} not found");
+
 		// Validate that the task list exists
 		var taskList = await _taskListRepository.GetAsync(taskListId, ct);
 		if (taskList is null)
 			throw new KeyNotFoundException($"TaskList {taskListId} not found");
 
-		item.AssignToList(taskListId);
-		await _repository.UpdateAsync(item, ct);
+		await ChangeAsync(taskId, item => item.AssignToList(taskListId), ct);
 	}
 
 	public async Task CompleteAsync(Guid id, CancellationToken ct = default)
 	{
-		var item = await _repository.GetAsync(id, ct) ?? throw new KeyNotFoundException($"Task {id} not found");
-		if (item.Recurrence is not null)
+		// Decide on the current row: the task may have become a series since the caller last read it.
+		var recurring = false;
+		await ChangeAsync(id, item =>
 		{
+			recurring = item.Recurrence is not null;
+			if (!recurring) item.Complete();
+		}, ct);
+		if (recurring)
 			await (recurringLifecycle ?? throw new InvalidOperationException("Recurring lifecycle service is required.")).EndSeriesAsync(id, ct);
-			return;
-		}
-		item.Complete();
-		await _repository.UpdateAsync(item, ct);
 	}
 
 	public async Task ReopenAsync(Guid id, CancellationToken ct = default)
 	{
-		var item = await _repository.GetAsync(id, ct) ?? throw new KeyNotFoundException($"Task {id} not found");
-		item.Reopen();
-		await _repository.UpdateAsync(item, ct);
+		await ChangeAsync(id, item => item.Reopen(), ct);
 	}
 
 	public async Task DeleteAsync(Guid id, CancellationToken ct = default)
 	{
-		var item = await _repository.GetAsync(id, ct) ?? await _repository.GetTrashedAsync(id, ct)
-			?? throw new KeyNotFoundException($"Task {id} not found");
-		if (item.Recurrence is not null)
+		var recurring = false;
+		await ChangeAsync(id, item =>
 		{
+			recurring = item.Recurrence is not null;
+			if (!recurring) item.Trash();
+		}, ct, includeTrashed: true);
+		if (recurring)
 			await (recurringLifecycle ?? throw new InvalidOperationException("Recurring lifecycle service is required.")).TrashSeriesAsync(id, ct);
-			return;
-		}
-		item.Trash();
-		await _repository.UpdateAsync(item, ct);
 	}
 
 	public async Task<PagedResult<TrashedTaskItemDto>> ListTrashedPagedAsync(int offset, int limit, CancellationToken ct = default)
@@ -153,16 +152,12 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 
 	public async Task SetFocusDateAsync(Guid id, DateTime? focusDateUtc, CancellationToken ct = default)
 	{
-		var item = await _repository.GetAsync(id, ct) ?? throw new KeyNotFoundException($"Task {id} not found");
-		item.SetFocusAt(focusDateUtc);
-		await _repository.UpdateAsync(item, ct);
+		await ChangeAsync(id, item => item.SetFocusAt(focusDateUtc), ct);
 	}
 
 	public async Task ClearFocusDateAsync(Guid id, CancellationToken ct = default)
 	{
-		var item = await _repository.GetAsync(id, ct) ?? throw new KeyNotFoundException($"Task {id} not found");
-		item.ClearFocusAt();
-		await _repository.UpdateAsync(item, ct);
+		await ChangeAsync(id, item => item.ClearFocusAt(), ct);
 	}
 
 	public async Task<IReadOnlyList<TaskItemDto>> ListByFocusDateAsync(DateTime focusDateUtc, bool includeCompleted = false, CancellationToken ct = default)
@@ -205,6 +200,9 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 		return ToPage(items, total, o, l);
 	}
 
+	private async Task<TaskItem> ChangeAsync(Guid id, Action<TaskItem> change, CancellationToken ct, bool includeTrashed = false)
+		=> await _repository.MutateAsync(id, change, includeTrashed, ct) ?? throw new KeyNotFoundException($"Task {id} not found");
+
 	private static (int Offset, int Limit) Normalize(int offset, int limit) => (
 		Math.Max(0, offset),
 		Math.Clamp(limit <= 0 ? DefaultPageLimit : limit, 1, MaxPageLimit));
@@ -225,7 +223,13 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 		item.TaskListId,
 		item.FocusAt, // My Day feature
 		item.GoalId
-	) { IsRecurring = item.Recurrence is not null };
+	)
+	{
+		IsRecurring = item.Recurrence is not null,
+		Classification = item.Classification,
+		ClassificationAtCompletion = item.ClassificationAtCompletion,
+		GoalIdAtCompletion = item.GoalIdAtCompletion
+	};
 
 	private static TrashedTaskItemDto MapTrashed(TaskItem item) => new(
 		item.Id,

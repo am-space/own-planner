@@ -52,7 +52,7 @@ public sealed record ModeConfig(
 					Report only changes confirmed by tool results. Do not switch the user's mode automatically.
 					After addressing a suitable planning request, call weekly_review_offer and append only its returned invitation if any.
 					Skip this check for urgent or unrelated work. For weekly reminders or carryover review load weekly_planning.
-					""" + "\n\n" + TaskGoalLinkGuidance.Instructions,
+					""" + "\n\n" + TaskGoalLinkGuidance.Instructions + "\n\n" + TaskClassificationGuidance.Instructions,
 				PreloadTools: ["general_report_get"],
 				AllowedTools: new[] { "calendar_period_get", "general_report_get", "general_attention_get", "datetime_get_current", "weekly_review_offer", "skill_load", "task_planning_agent_call", "search_agent_call" }
 					.Concat(ChatSkillRegistry.All.Values.SelectMany(skill => skill.Tools)).Distinct(StringComparer.Ordinal).ToArray(),
@@ -88,7 +88,7 @@ public sealed record ModeConfig(
 					- When asked for a briefing, give a short pointed summary, not a wall of text
 					- Format responses clearly; don't show entity IDs unless asked
 					- Confirm all write actions taken
-					""" + "\n\n" + TaskGoalLinkGuidance.Instructions,
+					""" + "\n\n" + TaskGoalLinkGuidance.Instructions + "\n\n" + TaskClassificationGuidance.Instructions,
 				PreloadTools: ["strategic_report_get"],
 				AllowedTools: ChatCapabilities.Combine(ChatSkillRegistry.All["goals_organization"].Tools, ChatSkillRegistry.All["notes"].Tools, ChatSkillRegistry.All["strategic_review"].Tools, ChatCapabilities.TaskRecovery,
 					[TaskGoalLinkConversationState.ToolName, "taskitem_link_goal", "goal_delete", "context_delete", "tasklist_delete", "notelist_delete", "noteitem_delete", "taskitem_list_by_goal", "datetime_get_current", "search_agent_call", "task_planning_agent_call"]),
@@ -125,7 +125,7 @@ public sealed record ModeConfig(
 					- When asked for a briefing, give a short pointed summary, not a wall of text
 					- Format responses clearly; don't show entity IDs unless asked
 					- Confirm all write actions taken
-					""" + "\n\n" + TaskGoalLinkGuidance.Instructions,
+					""" + "\n\n" + TaskGoalLinkGuidance.Instructions + "\n\n" + TaskClassificationGuidance.Instructions,
 				PreloadTools: ["weekly_report_get"],
 				AllowedTools: ChatCapabilities.Combine(ChatSkillRegistry.All["weekly_planning"].Tools, ChatSkillRegistry.All["task_management"].Tools, ChatCapabilities.TaskListWrite, ChatCapabilities.TaskListArchive,
 					["calendar_period_get", "tasklist_delete", "datetime_get_current", "search_agent_call"]),
@@ -170,7 +170,7 @@ public sealed record ModeConfig(
 					- Be brief and action-oriented
 					- Format responses clearly; don't show entity IDs unless asked
 					- Confirm all write actions taken
-					""" + "\n\n" + TaskGoalLinkGuidance.Instructions,
+					""" + "\n\n" + TaskGoalLinkGuidance.Instructions + "\n\n" + TaskClassificationGuidance.Instructions,
 				PreloadTools: ["day_report_get"],
 				AllowedTools: ChatCapabilities.Combine(ChatCapabilities.TaskRead, ChatCapabilities.TaskProgress, ChatCapabilities.TaskListRead, ChatCapabilities.GoalRead,
 					["recurring_task_successor_preview", "calendar_period_get", "day_report_get", TaskGoalLinkConversationState.ToolName, "taskitem_link_goal", "taskitem_list_by_focus_date", "taskitem_create", "notelist_all", "noteitem_create", "datetime_get_current"]),
@@ -210,7 +210,7 @@ public sealed record ModeConfig(
 					- When asked for a briefing, give a short pointed summary, not a wall of text
 					- Format responses clearly; don't show entity IDs unless asked
 					- Confirm all write actions taken
-					""",
+					""" + "\n\n" + TaskClassificationGuidance.Instructions,
 				PreloadTools: ["reflection_report_get"],
 				AllowedTools: ChatCapabilities.Combine(ChatSkillRegistry.All["reflection"].Tools, ChatCapabilities.NoteListWrite, ["taskitem_create", "noteitem_assign", "calendar_period_get", "datetime_get_current", "search_agent_call"]),
 				CanWrite: true)

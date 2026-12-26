@@ -81,6 +81,8 @@ public sealed class RecurringTaskStore(IPlannerDbContextFactory factory) : IRecu
 			}
 			row.Status = fact.Status;
 			row.CompletedAt = fact.CompletedAt;
+			row.ClassificationAtCompletion = fact.ClassificationAtCompletion;
+			row.GoalIdAtCompletion = fact.GoalIdAtCompletion;
 		}
 	}
 }

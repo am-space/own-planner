@@ -11,6 +11,11 @@ public sealed class PlannerReadService(IPlannerReadStore store) : IPlannerReadSe
 		ArgumentNullException.ThrowIfNull(query);
 		ValidatePaging(query.Offset, query.Limit);
 		ValidateEnum(query.Status, nameof(query.Status));
+		if (query.Classification.HasValue)
+		{
+			ValidateEnum(query.Classification.Value, nameof(query.Classification));
+		}
+
 		return store.QueryTasksAsync(query with { Search = NormalizeSearch(query.Search) }, cancellationToken);
 	}
 

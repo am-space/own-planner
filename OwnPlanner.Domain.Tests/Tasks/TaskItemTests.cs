@@ -214,4 +214,139 @@ public class TaskItemTests
 		t.FocusAt.Should().Be(second);
 		t.UpdatedAt.Should().BeOnOrAfter(before);
 	}
+
+	[Fact] // TASK-COLOR-01
+	public void Classification_DefaultsToUndecidedAndExplicitRefusalIsReversibleWithoutAGoal()
+	{
+		var task = new TaskItem("Renew domain", Guid.NewGuid());
+		task.Classification.Should().Be(TaskClassification.Undecided);
+		task.ClassificationAtCompletion.Should().BeNull();
+
+		task.SetClassification(TaskClassification.Excluded);
+		task.Classification.Should().Be(TaskClassification.Excluded);
+
+		task.SetClassification(TaskClassification.Undecided);
+		task.Classification.Should().Be(TaskClassification.Undecided);
+		task.GoalId.Should().BeNull();
+	}
+
+	[Theory] // TASK-COLOR-01, TASK-COLOR-12
+	[InlineData(TaskClassification.Undecided, 0, "Undecided")]
+	[InlineData(TaskClassification.Green, 1, "Green")]
+	[InlineData(TaskClassification.Red, 2, "Red")]
+	[InlineData(TaskClassification.Excluded, 3, "Excluded")]
+	public void Classification_StoredValuesAndContractNamesAreStable(TaskClassification value, int stored, string name)
+	{
+		((int)value).Should().Be(stored);
+		value.ToContractName().Should().Be(name);
+		TaskClassificationNames.TryParse(name, out var parsed).Should().BeTrue();
+		parsed.Should().Be(value);
+	}
+
+	[Theory] // TASK-COLOR-12
+	[InlineData("Blue")]
+	[InlineData("1")]
+	[InlineData("green")]
+	[InlineData("Green, Red")]
+	[InlineData("")]
+	[InlineData(null)]
+	public void Classification_RejectsNamesOutsideTheContract(string? name)
+		=> TaskClassificationNames.TryParse(name, out _).Should().BeFalse();
+
+	[Fact] // TASK-COLOR-03
+	public void SetClassification_ChangesNothingElseIncludingUpdatedAt()
+	{
+		var task = new TaskItem("Title", Guid.NewGuid(), "Details", DateTime.UtcNow, true, Guid.NewGuid());
+		task.SetFocusAt(DateTime.UtcNow);
+		var expected = new { task.Title, task.Description, task.TaskListId, task.ActiveTaskListId, task.GoalId, task.IsImportant,
+			task.DueAt, task.FocusAt, task.IsCompleted, task.CompletedAt, task.CreatedAt, task.UpdatedAt };
+
+		task.SetClassification(TaskClassification.Red);
+
+		task.Classification.Should().Be(TaskClassification.Red);
+		task.Should().BeEquivalentTo(expected);
+	}
+
+	[Fact] // TASK-COLOR-03
+	public void OtherEdits_KeepClassification()
+	{
+		var task = new TaskItem("Title", Guid.NewGuid(), goalId: Guid.NewGuid());
+		task.SetClassification(TaskClassification.Excluded);
+
+		task.SetTitle("Renamed"); task.SetDescription("Details"); task.SetImportant(true);
+		task.SetDueAt(DateTime.UtcNow); task.SetFocusAt(DateTime.UtcNow);
+		task.AssignToList(Guid.NewGuid()); task.SetGoalId(null);
+		task.Complete(); task.Reopen(); task.Trash(); task.Restore();
+
+		task.Classification.Should().Be(TaskClassification.Excluded);
+	}
+
+	[Fact] // TASK-COLOR-12
+	public void SetClassification_RejectsUndefinedValuesAndTrashedTasksWithoutChangingAnything()
+	{
+		var task = new TaskItem("Title", Guid.NewGuid());
+		task.SetClassification(TaskClassification.Green);
+		task.Complete();
+		Action undefined = () => task.SetClassification((TaskClassification)4);
+		undefined.Should().Throw<ArgumentOutOfRangeException>();
+
+		task.Trash();
+		Action trashed = () => task.SetClassification(TaskClassification.Red);
+		trashed.Should().Throw<InvalidOperationException>();
+
+		task.Restore();
+		task.Classification.Should().Be(TaskClassification.Green);
+		task.ClassificationAtCompletion.Should().Be(TaskClassification.Green);
+	}
+
+	[Fact] // TASK-COLOR-09
+	public void CompletionSnapshot_SurvivesLaterEditsAndRepeatedCompletion()
+	{
+		var goalA = Guid.NewGuid(); var goalB = Guid.NewGuid();
+		var task = new TaskItem("Title", Guid.NewGuid(), goalId: goalA);
+		task.SetClassification(TaskClassification.Green);
+		task.Complete();
+		var completedAt = task.CompletedAt;
+
+		task.SetClassification(TaskClassification.Red); task.SetGoalId(goalB);
+		task.Complete();
+
+		task.Classification.Should().Be(TaskClassification.Red); task.GoalId.Should().Be(goalB);
+		task.ClassificationAtCompletion.Should().Be(TaskClassification.Green);
+		task.GoalIdAtCompletion.Should().Be(goalA);
+		task.CompletedAt.Should().Be(completedAt);
+	}
+
+	[Theory] // TASK-COLOR-09
+	[InlineData(TaskClassification.Undecided)]
+	[InlineData(TaskClassification.Excluded)]
+	public void CompletionSnapshot_RecordsTheAbsenceOfAGoal(TaskClassification classification)
+	{
+		var task = new TaskItem("Title", Guid.NewGuid());
+		task.SetClassification(classification);
+		task.Complete();
+		task.SetGoalId(Guid.NewGuid());
+
+		task.ClassificationAtCompletion.Should().Be(classification);
+		task.GoalIdAtCompletion.Should().BeNull();
+	}
+
+	[Fact] // TASK-COLOR-09
+	public void Reopen_ClearsTheSnapshotAndTheNextCompletionRecordsCurrentValues()
+	{
+		var goalA = Guid.NewGuid(); var goalB = Guid.NewGuid();
+		var task = new TaskItem("Title", Guid.NewGuid(), goalId: goalA);
+		task.SetClassification(TaskClassification.Green);
+		task.Complete();
+
+		task.Reopen();
+		task.CompletedAt.Should().BeNull();
+		task.ClassificationAtCompletion.Should().BeNull(); task.GoalIdAtCompletion.Should().BeNull();
+		task.Classification.Should().Be(TaskClassification.Green); task.GoalId.Should().Be(goalA);
+
+		task.SetClassification(TaskClassification.Red); task.SetGoalId(goalB);
+		task.Complete();
+		task.ClassificationAtCompletion.Should().Be(TaskClassification.Red);
+		task.GoalIdAtCompletion.Should().Be(goalB);
+	}
 }

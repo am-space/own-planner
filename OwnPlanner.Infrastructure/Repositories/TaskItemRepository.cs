@@ -9,6 +9,19 @@ namespace OwnPlanner.Infrastructure.Repositories;
 public class TaskItemRepository(IPlannerDbContextFactory dbContextFactory)
 	: PlannerRepositoryBase<TaskItem>(dbContextFactory), ITaskItemRepository
 {
+	public async Task<TaskItem?> MutateAsync(Guid id, Action<TaskItem> change, bool includeTrashed = false, CancellationToken ct = default)
+	{
+		await using var db = await CreateDbContextAsync(ct).ConfigureAwait(false);
+		// SQLite's non-deferred write transaction makes this read current until the save commits.
+		await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+		var task = await db.TaskItems.SingleOrDefaultAsync(t => t.Id == id && (includeTrashed || t.TrashedAt == null), ct).ConfigureAwait(false);
+		if (task is null) return null;
+		change(task);
+		await db.SaveChangesAsync(ct).ConfigureAwait(false);
+		await transaction.CommitAsync(ct).ConfigureAwait(false);
+		return task;
+	}
+
 	public async Task<TaskGoalLinkResult> LinkToActiveGoalAsync(Guid taskId, Guid goalId, CancellationToken ct = default)
 	{
 		await using var db = await CreateDbContextAsync(ct).ConfigureAwait(false);
