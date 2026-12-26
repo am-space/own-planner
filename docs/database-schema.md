@@ -65,6 +65,33 @@ permanently removed; the soft links do not cascade into a neighboring series. Ex
 snapshot includes these tables and columns automatically; account erasure removes the user database as before.
 See [recurring tasks](recurring-tasks.md) for transaction, reconciliation and activation rules.
 
+## Task classification and completion snapshots
+
+`AddTaskColors` changes only AppDbContext. It adds five columns without rebuilding tables or
+backfilling data. Existing keys, the fact status constraint and the series relationship are unchanged.
+
+| Column | Stored contract |
+| --- | --- |
+| `TaskItems.Classification` | Required current choice, default 0. Undecided=0, Green=1, Red=2, Excluded=3. One value covers a whole series; a successor copies it |
+| `TaskItems.ClassificationAtCompletion` / `GoalIdAtCompletion` | Nullable snapshot of an ordinary task, set when it is completed and cleared when it is reopened. Always null on a series |
+| `TaskOccurrenceFacts.ClassificationAtCompletion` / `GoalIdAtCompletion` | Nullable snapshot of one Completed occurrence. Always null for Skipped and Cancelled |
+
+A completed row with a null `ClassificationAtCompletion` has no snapshot: its values at completion
+are unknown and must not be inferred from the current ones. When the classification is present, a
+null `GoalIdAtCompletion` means the work had no goal. Goal IDs are soft references and stay as
+recorded if the goal is later changed or deleted. Domain types enforce valid status/snapshot
+combinations; the database adds no check constraint for them. `TaskLists.Color` is unrelated.
+
+Recoloring keeps `UpdatedAt`, but advances `RecurrenceRevision` on a series. Account exports include
+the new columns automatically.
+
+**Upgrade and rollback.** Before upgrading, take consistent copies of the user databases, and do not
+let an older server write to them during the transition. Normal per-user initialization applies the
+migration. To roll back, stop writes, keep a copy of the current state, and restore the verified
+backups together with the previous version. Reverting the schema drops all classifications and
+snapshots; restoring a backup loses everything written after it, so agree on how to recover those
+writes before resuming service.
+
 ## Weekly review data
 
 Per-user `WeeklyReviewPreferences` stores the explicit timezone, week start, local reminder time,

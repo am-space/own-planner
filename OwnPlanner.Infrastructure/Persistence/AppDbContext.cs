@@ -49,6 +49,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 		task.Property(t => t.TrashedAt);
 		task.Property(t => t.FocusAt); // My Day feature: nullable focus date
 		task.Property(t => t.GoalId); // Soft reference to a Goal
+		task.Property(t => t.Classification).HasDefaultValue(TaskClassification.Undecided);
+		task.Property(t => t.ClassificationAtCompletion); // Null on completions recorded before snapshots existed
+		task.Property(t => t.GoalIdAtCompletion); // Soft reference, kept when the goal changes or disappears
 		task.Property(t => t.Recurrence).HasConversion(
 			schedule => RecurrenceStorage.Serialize(schedule!), json => RecurrenceStorage.Deserialize(json));
 		task.Property(t => t.RecurrenceCheckedBefore);
