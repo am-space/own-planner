@@ -12,7 +12,7 @@ The protected React routes share one `PlannerShell`:
 - Tasks, Weekly Review, Goals, and Notes use the upper workspace with the same mounted chat session in a horizontal
   assistant panel below;
 - the assistant can be collapsed for more vertical planner space;
-- selecting an item opens complete read-only details in a full-height right-side inspector, making
+- selecting an item opens its complete details in a full-height right-side inspector, making
   navigation, planner/chat, and inspector three sibling desktop columns;
 - narrow screens show planner data and chat as mutually exclusive surfaces and use drawers for
   navigation and item details.
@@ -21,6 +21,28 @@ The navigation collapse control sits in the navigation header: the expanded pane
 chevron beside the product name, while the icon rail shows a centered expand chevron. Task and note
 rows use `Context · List` as consistent secondary metadata; recurring task rows also include their
 rule summary. Right-side adornments show state. Goal rows use `Horizon · Target` because goals have no context or list relationship.
+
+### Task colors
+
+Each task row and the open task card show the saved classification as a button with its own icon and
+name: `Undecided`, `Green`, `Red` or `Not classified` (`Excluded` in the API). The button opens a menu
+of all four choices. Choosing one saves it at once; closing the menu sends nothing. In a row the
+button sits beside the row's own button, so opening the menu does not select the task. A recurring
+series has one color for all its occurrences. The card shows current values only, not the color or
+goal recorded at completion.
+
+While a choice is being saved the button keeps showing the confirmed color, keeps keyboard focus and
+ignores further attempts for that task. A rejected choice leaves the confirmed color and shows an
+error. After a success the page updates the row and the open card, then reloads both; responses to
+older requests are discarded. A task that no longer matches the filters leaves the list, while its
+card stays open. If the requested page is past the last one, the page moves to the last existing page.
+
+The `Color` filter offers All and the four states and is kept in the URL as `classification`. It
+combines with the other filters, and changing it returns to the first page.
+
+This is the only task field editable here. To check the boundary by hand: note a task's fields and
+`Updated` time, change its color once from the row and once from the card, reload, and confirm that
+only the color differs.
 
 `ChatPage` remains mounted while protected routes change. Its visible messages, draft, planning mode,
 quota, context, loading, and error state therefore survive navigation during the current browser
@@ -59,7 +81,8 @@ Collections return `items`, `totalCount`, `offset`, `limit`, and `hasMore`. The 
 240-character previews in collection responses; complete content is available only from the matching
 detail endpoint.
 
-Task filters include search, status, important-only, task list, context, and linked goal. Goal filters
+Task filters include search, status, important-only, task list, context, linked goal and
+classification. Goal filters
 include search, status (Active, Paused, Achieved, Dropped or All), and horizon. Note filters include search, pinned-only, note list, context, and
 linked goal. Filtering, deterministic ordering, counting, projection, and paging execute in SQLite
 before results are materialized.
@@ -92,9 +115,10 @@ no snapshot exists. `PUT /api/planner/tasks/{id}/classification` takes `{ "class
 and returns the task `id` with the saved value. It is idempotent and changes no other field. An
 omitted or unknown value, including a number or different letter case, returns 400. A missing, trashed
 or another user's task returns 404. A task in an archived list can be classified; the list stays
-archived. The Tasks page does not use the filter or this write yet.
+archived.
 
-The Tasks page remains read-only. Trash and classification mutations delegate to the shared `ITaskItemService`, while
+The Tasks page edits only the classification; every other task field is changed through chat or MCP.
+Trash and classification mutations delegate to the shared `ITaskItemService`, while
 tenant selection and initialization remain controller concerns. No route accepts user or database
 identity from the client.
 
@@ -105,7 +129,9 @@ identity from the client.
   inactive/archived filter metadata.
 - Web Server tests cover controller mapping, initialization order, and not-found behavior.
 - Playwright E2E tests cover desktop and mobile layouts, chat preservation, deep links, paging,
-  details, authentication, malformed input, and two-user isolation across every read surface.
+  details, authentication, malformed input, and two-user isolation across every read surface. They
+  also cover the color filter and menu by mouse, touch and keyboard, failures and stale responses,
+  and one task and series followed through MCP, Tasks and chat.
 
 
 ## Recurring series
@@ -117,7 +143,7 @@ Task summary/detail responses add optional `recurrence` metadata, null for ordin
 never expanded into occurrence rows. Archived-list browsing retains its existing behavior, but
 archived/trashed/closed sources contribute no actionable outstanding work.
 
-The read-only inspector displays rule, calendar bounds and missed policy, distinguishes `Series
+The inspector displays rule, calendar bounds and missed policy, distinguishes `Series
 ended` from completed ordinary work, and explains occurrence completion versus ending/resuming.
 Calendar dates display exactly as returned, without converting them to instants. Previous/successor
 buttons retain filters and offset while changing URL `selected`; a linked item need not match the
