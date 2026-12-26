@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OwnPlanner.Application.Common;
 using OwnPlanner.Application.Planner;
 using OwnPlanner.Domain.Goals;
+using OwnPlanner.Domain.Tasks;
 using OwnPlanner.Application.Tasks;
 using OwnPlanner.Web.Server.Services;
 
@@ -30,11 +31,18 @@ public sealed class PlannerController(
 		[FromQuery] Guid? goalId = null,
 		[FromQuery] int offset = 0,
 		[FromQuery] int limit = PlannerReadDefaults.DefaultPageSize,
+		[FromQuery] string? classification = null,
 		CancellationToken cancellationToken = default)
 	{
+		TaskClassification? selected = null;
+		if (classification is not null)
+		{
+			if (!TaskClassificationNames.TryParse(classification, out var parsed)) return InvalidClassification();
+			selected = parsed;
+		}
 		await EnsurePlannerInitializedAsync(cancellationToken);
 		return Ok(await plannerReadService.QueryTasksAsync(
-			new PlannerTaskQuery(search, status, important, taskListId, contextId, goalId, offset, limit),
+			new PlannerTaskQuery(search, status, important, taskListId, contextId, goalId, offset, limit, selected),
 			cancellationToken));
 	}
 
@@ -98,6 +106,26 @@ public sealed class PlannerController(
 		return task is null ? NotFound() : Ok(task);
 	}
 
+	/// <summary>Records the user's classification of one task or series. Trashed, missing and foreign tasks are all 404.</summary>
+	[HttpPut("tasks/{id:guid}/classification")]
+	public async Task<ActionResult<TaskClassificationResponse>> SetTaskClassification(
+		Guid id,
+		[FromBody] SetTaskClassificationRequest request,
+		CancellationToken cancellationToken = default)
+	{
+		if (!TaskClassificationNames.TryParse(request.Classification, out var classification)) return InvalidClassification();
+		await EnsurePlannerInitializedAsync(cancellationToken);
+		try
+		{
+			var task = await taskItemService.SetClassificationAsync(id, classification, cancellationToken);
+			return Ok(new TaskClassificationResponse(task.Id, task.Classification.ToContractName()));
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+	}
+
 	[HttpGet("goals")]
 	public async Task<ActionResult<PagedResult<PlannerGoalSummaryDto>>> GetGoals(
 		[FromQuery] string? search = null,
@@ -158,8 +186,20 @@ public sealed class PlannerController(
 		return Ok(await plannerReadService.GetFilterOptionsAsync(cancellationToken));
 	}
 
+	private BadRequestObjectResult InvalidClassification() => BadRequest(new ProblemDetails
+	{
+		Title = "Invalid classification",
+		Detail = TaskClassificationNames.Expected
+	});
+
 	private Task EnsurePlannerInitializedAsync(CancellationToken cancellationToken)
 		=> initializationService.EnsureInitializedAsync(
 			User.GetRequiredPlannerSessionContext("planner"),
 			cancellationToken);
 }
+
+/// <summary>Classification must be exactly Undecided, Green, Red or Excluded; an omitted value is rejected.</summary>
+public sealed record SetTaskClassificationRequest(string? Classification);
+
+/// <summary>The saved classification of one task.</summary>
+public sealed record TaskClassificationResponse(Guid Id, string Classification);

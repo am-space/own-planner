@@ -53,7 +53,12 @@ public interface ITaskItemRepository
 	Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> ListTrashedPagedAsync(int offset, int limit, CancellationToken ct = default);
 
 	Task AddAsync(TaskItem task, CancellationToken ct = default);
-	Task UpdateAsync(TaskItem task, CancellationToken ct = default);
+	/// <summary>Applies a change to the current row and saves only the fields it modified, in one write transaction.</summary>
+	/// <remarks>The read and the save are serialized against other planner writers, so a concurrent edit of another
+	/// field or a recorded completion snapshot is never overwritten with stale values. An exception from
+	/// <paramref name="change"/> saves nothing. The callback must be synchronous and free of side effects outside the task.</remarks>
+	/// <returns>The saved task, or null when it does not exist or is in Trash and <paramref name="includeTrashed"/> is false.</returns>
+	Task<TaskItem?> MutateAsync(Guid id, Action<TaskItem> change, bool includeTrashed = false, CancellationToken ct = default);
 	/// <summary>Atomically links an untrashed, unlinked task in an available list to an Active goal.</summary>
 	/// <remarks>Checks eligibility and changes only GoalId/UpdatedAt within one write transaction.
 	/// An identical active link is idempotent; a conflicting association is never overwritten.

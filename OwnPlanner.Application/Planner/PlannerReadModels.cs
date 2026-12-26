@@ -1,6 +1,7 @@
 using OwnPlanner.Application.Common;
 using OwnPlanner.Domain.Contexts;
 using OwnPlanner.Domain.Goals;
+using OwnPlanner.Domain.Tasks;
 using System.Text.Json.Serialization;
 
 namespace OwnPlanner.Application.Planner;
@@ -36,7 +37,8 @@ public sealed record PlannerTaskQuery(
 	Guid? ContextId = null,
 	Guid? GoalId = null,
 	int Offset = 0,
-	int Limit = PlannerReadDefaults.DefaultPageSize);
+	int Limit = PlannerReadDefaults.DefaultPageSize,
+	TaskClassification? Classification = null);
 
 public sealed record PlannerGoalQuery(
 	string? Search = null,
@@ -72,6 +74,9 @@ public sealed record PlannerTaskSummaryDto(
 {
 	/// <summary>Optional series metadata; ordinary task rows retain their existing meaning.</summary>
 	public PlannerRecurrenceDto? Recurrence { get; init; }
+	/// <summary>Current user choice; a series has one value for all its occurrences.</summary>
+	[JsonConverter(typeof(JsonStringEnumConverter))]
+	public TaskClassification Classification { get; init; }
 }
 
 public sealed record PlannerTaskDetailDto(
@@ -94,6 +99,14 @@ public sealed record PlannerTaskDetailDto(
 {
 	/// <summary>Optional series metadata; ordinary task rows retain their existing meaning.</summary>
 	public PlannerRecurrenceDto? Recurrence { get; init; }
+	/// <summary>Current user choice; a series has one value for all its occurrences.</summary>
+	[JsonConverter(typeof(JsonStringEnumConverter))]
+	public TaskClassification Classification { get; init; }
+	/// <summary>Value recorded with an ordinary completion. Null on a completed task means no snapshot exists.</summary>
+	[JsonConverter(typeof(JsonStringEnumConverter))]
+	public TaskClassification? ClassificationAtCompletion { get; init; }
+	/// <summary>Goal recorded with the completion; null means no goal only when the classification snapshot is present.</summary>
+	public Guid? GoalIdAtCompletion { get; init; }
 }
 
 public sealed record PlannerGoalSummaryDto(

@@ -58,6 +58,11 @@ public sealed class PlannerReadStore(IPlannerDbContextFactory dbContextFactory, 
 			filtered = filtered.Where(item => item.Task.GoalId == query.GoalId.Value);
 		}
 
+		if (query.Classification.HasValue)
+		{
+			filtered = filtered.Where(item => item.Task.Classification == query.Classification.Value);
+		}
+
 		if (query.Search is not null)
 		{
 			var search = query.Search.ToLowerInvariant();
@@ -92,7 +97,7 @@ public sealed class PlannerReadStore(IPlannerDbContextFactory dbContextFactory, 
 				item.TaskList.ContextId,
 				item.Context == null ? null : item.Context.Name,
 				item.Task.GoalId,
-				item.Goal == null ? null : item.Goal.Title))
+				item.Goal == null ? null : item.Goal.Title) { Classification = item.Task.Classification })
 			.ToListAsync(cancellationToken)
 			.ConfigureAwait(false);
 
@@ -137,7 +142,12 @@ public sealed class PlannerReadStore(IPlannerDbContextFactory dbContextFactory, 
 				taskList.ContextId,
 				planningContext == null ? null : planningContext.Name,
 				task.GoalId,
-				goal == null ? null : goal.Title))
+				goal == null ? null : goal.Title)
+			{
+				Classification = task.Classification,
+				ClassificationAtCompletion = task.ClassificationAtCompletion,
+				GoalIdAtCompletion = task.GoalIdAtCompletion
+			})
 			.SingleOrDefaultAsync(cancellationToken)
 			.ConfigureAwait(false);
 		var recurrence = detail is null ? null : (await ReadRecurrenceAsync(db, [id], cancellationToken)).GetValueOrDefault(id);

@@ -48,6 +48,8 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 		otherTasks.GetProperty("totalCount").GetInt32().Should().Be(0);
 		var deniedUpdate = await CallAsync(clientB, "taskitem_update", new() { ["id"] = taskId, ["title"] = "Cross-user overwrite" }, ct);
 		deniedUpdate.GetProperty("error").GetString().Should().Contain("not found");
+		var deniedColor = await CallAsync(clientB, "taskitem_set_classification", new() { ["id"] = taskId, ["classification"] = "Green" }, ct);
+		deniedColor.GetProperty("error").GetString().Should().Be($"Task {taskId} not found");
 
 		// Read the HTTP-created task through the actual in-process chat adapter and compare results.
 		await using var direct = ActivatorUtilities.CreateInstance<DirectToolMcpAdapter>(
@@ -183,7 +185,19 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 			focused.GetProperty("items").EnumerateArray().Should().ContainSingle()
 				.Which.GetProperty("id").GetGuid().Should().Be(id);
 		}
+		// TASK-COLOR-02, TASK-COLOR-09: names, errors and snapshots agree on every transport.
+		created.GetProperty("classification").GetString().Should().Be("Undecided");
+		(await CallAsync(client, "taskitem_set_classification", new() { ["id"] = id, ["classification"] = "Blue" }, ct)).TryGetProperty("error", out _).Should().BeTrue();
+		(await CallAsync(client, "taskitem_set_classification", new() { ["id"] = id, ["classification"] = "Green" }, ct)).GetProperty("classification").GetString().Should().Be("Green");
+		await CallAsync(client, "taskitem_complete", new() { ["id"] = id }, ct);
+		await CallAsync(client, "taskitem_set_classification", new() { ["id"] = id, ["classification"] = "Red" }, ct);
+		var completed = await CallAsync(client, "taskitem_get", new() { ["id"] = id }, ct);
+		completed.GetProperty("classification").GetString().Should().Be("Red");
+		completed.GetProperty("classificationAtCompletion").GetString().Should().Be("Green");
+		completed.TryGetProperty("goalIdAtCompletion", out _).Should().BeFalse();
+		await CallAsync(client, "taskitem_reopen", new() { ["id"] = id }, ct);
 		var updated = await CallAsync(client, "taskitem_update", new() { ["id"] = id, ["clearDueAt"] = true }, ct);
+		updated.TryGetProperty("classificationAtCompletion", out _).Should().BeFalse();
 		updated.GetProperty("dueAt").ValueKind.Should().Be(JsonValueKind.Null);
 		updated.GetProperty("focusAt").GetDateTime().Should().Be(selectedFocus);
 		var persisted = await CallAsync(client, "taskitem_get", new() { ["id"] = id }, ct);
@@ -193,6 +207,7 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 		var page = await CallAsync(client, "taskitem_list_items", new() { ["limit"] = 1, ["offset"] = 0 }, ct);
 		page.EnumerateObject().Select(x => x.Name).Should().BeEquivalentTo(["items", "totalCount", "offset", "limit", "hasMore"]);
 		page.GetProperty("items")[0].GetProperty("id").GetGuid().Should().Be(id);
+		page.GetProperty("items")[0].GetProperty("classification").GetString().Should().Be("Red");
 		page.GetProperty("totalCount").GetInt32().Should().Be(1);
 		page.GetProperty("hasMore").GetBoolean().Should().BeFalse();
 		return persisted;

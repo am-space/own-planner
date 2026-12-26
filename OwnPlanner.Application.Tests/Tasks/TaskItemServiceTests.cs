@@ -11,7 +11,70 @@ public class TaskItemServiceTests
 	private readonly ITaskListRepository _taskListRepo = Substitute.For<ITaskListRepository>();
 	private readonly ITaskItemService _svc;
 
-	public TaskItemServiceTests() => _svc = new TaskItemService(_repo, _taskListRepo);
+	public TaskItemServiceTests()
+	{
+		_svc = new TaskItemService(_repo, _taskListRepo);
+		// The repository applies the change to the row it reads itself; the lookup stubs supply that row.
+		_repo.MutateAsync(Arg.Any<Guid>(), Arg.Any<Action<TaskItem>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(async call =>
+		{
+			var (id, change, includeTrashed, ct) = (call.ArgAt<Guid>(0), call.ArgAt<Action<TaskItem>>(1), call.ArgAt<bool>(2), call.ArgAt<CancellationToken>(3));
+			var item = await _repo.GetAsync(id, ct) ?? (includeTrashed ? await _repo.GetTrashedAsync(id, ct) : null);
+			if (item is not null) change(item);
+			return item;
+		});
+	}
+
+	private Task ReceivedMutation(int count, CancellationToken ct) =>
+		_repo.Received(count).MutateAsync(Arg.Any<Guid>(), Arg.Any<Action<TaskItem>>(), Arg.Any<bool>(), ct);
+
+	[Theory] // TASK-COLOR-02
+	[InlineData(null)]
+	[InlineData(TaskClassification.Green)]
+	[InlineData(TaskClassification.Excluded)]
+	public async Task CreateAsync_KeepsOnlyAnExplicitClassificationAndNeedsNoGoal(TaskClassification? selected)
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var list = new TaskList("List");
+		_taskListRepo.GetAsync(list.Id, ct).Returns(list);
+
+		var dto = selected is { } value
+			? await _svc.CreateAsync("Protect our savings", list.Id, ct: ct, classification: value)
+			: await _svc.CreateAsync("Protect our savings", list.Id, null, null, false, null, ct);
+
+		dto.Classification.Should().Be(selected ?? TaskClassification.Undecided);
+		dto.GoalId.Should().BeNull();
+		await _repo.Received(1).AddAsync(Arg.Is<TaskItem>(t => t != null && t.Classification == dto.Classification), ct);
+	}
+
+	[Fact] // TASK-COLOR-03, TASK-COLOR-09
+	public async Task SetClassificationAsync_ChangesOnlyTheCurrentChoiceEvenAfterCompletion()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var item = new TaskItem("Title", Guid.NewGuid(), "Description", isImportant: true, goalId: Guid.NewGuid());
+		item.SetClassification(TaskClassification.Green);
+		item.Complete();
+		_repo.GetAsync(item.Id, ct).Returns(item);
+		var before = await _svc.GetAsync(item.Id, ct);
+
+		var result = await _svc.SetClassificationAsync(item.Id, TaskClassification.Red, ct);
+		(await _svc.SetClassificationAsync(item.Id, TaskClassification.Red, ct)).Should().Be(result);
+
+		result.Should().Be(before! with { Classification = TaskClassification.Red });
+		result.ClassificationAtCompletion.Should().Be(TaskClassification.Green);
+	}
+
+	[Fact] // TASK-COLOR-12
+	public async Task SetClassificationAsync_MissingTaskAndUndefinedValueFail()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var missing = () => _svc.SetClassificationAsync(Guid.NewGuid(), TaskClassification.Red, ct);
+		await missing.Should().ThrowAsync<KeyNotFoundException>();
+		var item = new TaskItem("Title", Guid.NewGuid());
+		_repo.GetAsync(item.Id, ct).Returns(item);
+		var undefined = () => _svc.SetClassificationAsync(item.Id, (TaskClassification)9, ct);
+		await undefined.Should().ThrowAsync<ArgumentOutOfRangeException>();
+		item.Classification.Should().Be(TaskClassification.Undecided);
+	}
 
 	[Theory]
 	[InlineData(false, false)]
@@ -32,7 +95,7 @@ public class TaskItemServiceTests
 
 		result.DueAt.Should().BeNull();
 		result.Should().BeEquivalentTo(before!, options => options.Excluding(x => x.DueAt).Excluding(x => x.UpdatedAt));
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -81,7 +144,7 @@ public class TaskItemServiceTests
 
 		item.TrashedAt.Should().Be(trashedAt);
 		item.ActiveTaskListId.Should().BeNull();
-		await _repo.Received(2).UpdateAsync(item, ct);
+		await ReceivedMutation(2, ct);
 	}
 
 	[Fact]
@@ -179,7 +242,7 @@ public class TaskItemServiceTests
 		await _svc.CompleteAsync(id, ct);
 
 		item.IsCompleted.Should().BeTrue();
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -225,7 +288,7 @@ public class TaskItemServiceTests
 		var dto = await _svc.UpdateAsync(id, title: "New Title", ct: ct);
 
 		dto.Title.Should().Be("New Title");
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -240,7 +303,7 @@ public class TaskItemServiceTests
 		var dto = await _svc.UpdateAsync(id, description: "New Description", ct: ct);
 
 		dto.Description.Should().Be("New Description");
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -259,7 +322,7 @@ public class TaskItemServiceTests
 		dto.DueAt!.Value.Year.Should().Be(2024);
 		dto.DueAt.Value.Month.Should().Be(12);
 		dto.DueAt.Value.Day.Should().Be(31);
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -277,7 +340,7 @@ public class TaskItemServiceTests
 		dto.Title.Should().Be("New Title");
 		dto.Description.Should().Be("New Description");
 		dto.DueAt.Should().NotBeNull();
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -293,7 +356,7 @@ public class TaskItemServiceTests
 
 		dto.Title.Should().Be("New Title");
 		dto.Description.Should().Be("Original Description");
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -340,7 +403,7 @@ public class TaskItemServiceTests
 
 		dto.IsImportant.Should().BeTrue();
 		item.IsImportant.Should().BeTrue();
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -356,7 +419,7 @@ public class TaskItemServiceTests
 		await _svc.SetFocusDateAsync(id, focusDate, ct);
 
 		item.FocusAt.Should().Be(focusDate);
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -372,7 +435,7 @@ public class TaskItemServiceTests
 		await _svc.ClearFocusDateAsync(id, ct);
 
 		item.FocusAt.Should().BeNull();
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -440,7 +503,7 @@ public class TaskItemServiceTests
 
 		item.GoalId.Should().Be(goalId);
 		dto.GoalId.Should().Be(goalId);
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -457,7 +520,7 @@ public class TaskItemServiceTests
 
 		item.GoalId.Should().BeNull();
 		dto.GoalId.Should().BeNull();
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
@@ -474,7 +537,7 @@ public class TaskItemServiceTests
 
 		item.GoalId.Should().BeNull();
 		dto.GoalId.Should().BeNull();
-		await _repo.Received(1).UpdateAsync(item, ct);
+		await ReceivedMutation(1, ct);
 	}
 
 	[Fact]
