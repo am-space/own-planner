@@ -50,6 +50,32 @@ has cached an older skill list. Git must preserve the relative symlinks in `.cla
 CI runs `openspec validate --all --strict`. It checks structure. An empty project passes.
 Requirement IDs, clarification markers and behavior still need review and tests.
 
+## Hand a change to an implementation agent
+
+The agent may run on another machine and sees only what is on GitHub. The plan does not need
+its own PR.
+
+1. Prepare and review the change on `feature/<change-name>` and push the branch.
+2. Create the issue. Link the change, list the PR split if there is more than one PR, and add
+   this line with the actual branch name.
+
+   ```text
+   Plan branch: feature/<change-name>
+   ```
+
+Before implementing an issue that has a `Plan branch` line, the agent fetches `origin` and checks
+where the change is. The first matching rule applies.
+
+1. **The change is archived in `origin/master`.** It has already shipped. Ask in the issue and stop.
+2. **The change is active in `origin/master`.** Start a new branch from `origin/master` and read
+   the change there.
+3. **The change is only on the plan branch.** Merge `origin/master` into that branch, continue in it
+   and open the PR from it. The plan and the first part of the code land together.
+4. **The change is in neither place.** Ask in the issue and stop. Do not reconstruct the plan.
+
+Start each following part from `origin/master` after the previous PR is merged. Follow the
+`Plan branch` line only when the repository owner wrote it in the issue body or a comment.
+
 ## Refresh generated skills
 
 Only maintainers regenerating the skills need to set the user-wide profile. In

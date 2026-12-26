@@ -154,6 +154,9 @@ Keep acceptance scenarios, design and tasks in `openspec/changes/<name>/`. Revie
 requirements with the author and resolve all `NEEDS CLARIFICATION` markers before coding.
 Verify against requirement IDs, sync specs and archive in the implementation PR.
 Run `openspec validate --all --strict` before and after archive.
+If the issue has a `Plan branch` line, follow
+[the handoff rules](docs/openspec.md#hand-a-change-to-an-implementation-agent) to choose the
+branch before implementing.
 
 The following plan lifecycle applies to work outside the pilot.
 
