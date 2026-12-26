@@ -13,6 +13,7 @@ public sealed partial class ChatSkillOrchestrationTests
 	[InlineData("taskitem_assign")]
 	[InlineData("taskitem_set_focus_date")]
 	[InlineData("taskitem_set_important")]
+	[InlineData("taskitem_set_classification")]
 	[InlineData("taskitem_complete")]
 	[InlineData("taskitem_reopen")]
 	[InlineData("taskitem_delete")]

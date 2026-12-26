@@ -1,10 +1,12 @@
 using OwnPlanner.Application.Common;
+using OwnPlanner.Domain.Tasks;
 
 namespace OwnPlanner.Application.Tasks;
 
 public interface ITaskItemService
 {
-	Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default);
+	/// <summary>Creates a task. An omitted classification stays Undecided; it is never inferred from other fields.</summary>
+	Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided);
 	Task<TaskItemDto?> GetAsync(Guid id, CancellationToken ct = default);
 	Task<IReadOnlyList<TaskItemDto>> ListAsync(bool includeCompleted = true, CancellationToken ct = default);
 	Task<IReadOnlyList<TaskItemDto>> ListByTaskListAsync(Guid taskListId, bool includeCompleted = true, CancellationToken ct = default);
@@ -13,6 +15,10 @@ public interface ITaskItemService
 	/// <remarks>clearDueAt clears the deadline even when dueAt is supplied; focus date is unaffected.
 	/// clearGoalId similarly takes precedence over goalId. clearDueAt follows ct to preserve positional callers.</remarks>
 	Task<TaskItemDto> UpdateAsync(Guid id, string? title = null, string? description = null, DateTime? dueAt = null, bool? isImportant = null, Guid? goalId = null, bool clearGoalId = false, CancellationToken ct = default, bool clearDueAt = false);
+	/// <summary>Records the user's explicit classification of a task or a whole series, idempotently.</summary>
+	/// <remarks>Changes nothing else, including UpdatedAt and completion snapshots, and is allowed in an archived
+	/// list. A missing or trashed task throws <see cref="KeyNotFoundException"/>.</remarks>
+	Task<TaskItemDto> SetClassificationAsync(Guid id, TaskClassification classification, CancellationToken ct = default);
 	Task AssignToListAsync(Guid taskId, Guid taskListId, CancellationToken ct = default);
 	/// <summary>Completes an ordinary task; a recurring task ends its whole series administratively.</summary>
 	Task CompleteAsync(Guid id, CancellationToken ct = default);

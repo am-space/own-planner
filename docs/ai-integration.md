@@ -588,6 +588,30 @@ is `Calendar.Work`; its root `Work` retains the UTC selection. See
 [ADR-0040](adr/0040-occurrence-aware-reports.md). Stage 7 adds shared recurrence tools and mode-scoped permissions as described below.
 
 
+## Task classification
+
+Task color is the user's own choice: `Undecided`, `Green`, `Red` or `Excluded`.
+
+| Tool | Classification contract |
+|---|---|
+| `taskitem_create`, `recurring_task_create` | Optional string `classification`; omitted means `Undecided` |
+| `taskitem_set_classification` | Required `id` and `classification`; the same application operation as the HTTP PUT. Changes no other field |
+| `taskitem_get`, `taskitem_list_items`, `taskitem_list_by_goal`, `taskitem_list_by_focus_date`, `recurring_task_get` | Current `classification` |
+| `taskitem_get`, `task_occurrence_get`, `task_occurrence_history` | `classificationAtCompletion` and `goalIdAtCompletion` recorded with a completion |
+
+Values are exact string names on every transport; anything else, including a number, returns `error`
+before a write. Null fields are omitted: an absent `classificationAtCompletion` on completed work means
+no snapshot exists, while a present one without `goalIdAtCompletion` means there was no goal. Existing
+edit tools have no classification argument and keep the current value.
+
+`taskitem_set_classification` is permitted wherever `taskitem_set_important` is: General through
+`task_management`, Week Planning, Day Work and delegated execution, with the same scope check.
+Reflection, System Analysis, direct Global Planning and delegated proposals cannot recolor a task.
+Shared `TaskClassificationGuidance` tells the model to write only on an explicit command, never to
+infer a color or ask during capture, and to delegate a color only when the user named it. Permissions,
+schemas and scope are enforced in code. Whether the user really chose the color is a model instruction,
+covered by scripted dialogs and not by a live-model evaluation.
+
 ## Shared recurrence tools and chat safety
 
 `RecurringTaskTools` exposes creation/configuration, mixed range queries, fact history/actions,

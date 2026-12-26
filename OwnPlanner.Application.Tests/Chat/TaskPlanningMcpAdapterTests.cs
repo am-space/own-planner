@@ -131,6 +131,7 @@ public partial class TaskPlanningMcpAdapterTests
 	[Theory]
 	[InlineData("taskitem_complete")]
 	[InlineData("taskitem_delete")]
+	[InlineData("taskitem_set_classification")] // TASK-COLOR-02
 	public async Task CallToolAsync_TaskListScope_AllowsLifecycleMutationOnlyForTaskInScope(string toolName)
 	{
 		var taskListId = Guid.NewGuid();
@@ -145,6 +146,24 @@ public partial class TaskPlanningMcpAdapterTests
 
 		adapter.Actions.Should().ContainSingle().Which.ToolName.Should().Be(toolName);
 		inner.Calls.Select(call => call.ToolName).TakeLast(2).Should().Equal("taskitem_get", toolName);
+	}
+
+	[Fact] // TASK-COLOR-02, TASK-COLOR-12
+	public async Task CallToolAsync_TaskListScope_RejectsRecoloringOutsideTask()
+	{
+		var taskListId = Guid.NewGuid();
+		var taskId = Guid.NewGuid();
+		var inner = new FakeMcpAdapter("tasklist_get", "taskitem_get", "taskitem_set_classification");
+		inner.Results["tasklist_get"] = JsonSerializer.Serialize(new { id = taskListId, contextId = Guid.NewGuid() });
+		inner.Results["taskitem_get"] = JsonSerializer.Serialize(new { id = taskId, taskListId = Guid.NewGuid() });
+		var adapter = await TaskPlanningMcpAdapter.CreateAsync(inner, null, taskListId, TestContext.Current.CancellationToken);
+
+		var act = () => adapter.CallToolAsync("taskitem_set_classification",
+			new Dictionary<string, object?> { ["id"] = taskId, ["classification"] = "Red" }, TestContext.Current.CancellationToken);
+
+		await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*outside the delegated scope*");
+		inner.Calls.Should().NotContain(call => call.ToolName == "taskitem_set_classification");
+		adapter.Actions.Should().BeEmpty();
 	}
 
 	[Theory]

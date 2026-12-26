@@ -50,7 +50,9 @@ public sealed class RecurringTaskLifecycle(IRecurringTaskStore store, IPlanningC
 			RecurrenceCalendar.PeriodContaining(tx.Task.Recurrence.Rule.Frequency, id.OccurrenceDate, snapshot).IsExpired(snapshot.AsOfUtc))
 			throw new InvalidOperationException("The occurrence has expired; refresh before retrying.");
 		var result = new TaskOccurrenceFact(id, complete ? TaskOccurrenceStatus.Completed : TaskOccurrenceStatus.Cancelled,
-			complete ? completedAtUtc ?? snapshot.AsOfUtc : null);
+			complete ? completedAtUtc ?? snapshot.AsOfUtc : null,
+			// Values known when the completion is recorded, even for an earlier completion instant.
+			complete ? tx.Task.Classification : null, complete ? tx.Task.GoalId : null);
 		await tx.PutFactAsync(result, ct);
 		return result;
 	}

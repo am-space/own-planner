@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using OwnPlanner.Domain.Tasks;
+
 namespace OwnPlanner.Application.Tasks;
 
 /// <summary>
@@ -17,4 +20,9 @@ public sealed record TaskItemListDto(
 	Guid TaskListId,
 	DateTime? FocusAt,
 	Guid? GoalId
-);
+)
+{
+	/// <summary>Current user choice; a series has one value for all its occurrences.</summary>
+	[JsonConverter(typeof(JsonStringEnumConverter))]
+	public TaskClassification Classification { get; init; }
+}
