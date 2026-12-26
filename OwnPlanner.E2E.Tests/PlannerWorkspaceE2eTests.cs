@@ -7,7 +7,7 @@ namespace OwnPlanner.E2E.Tests;
 
 [Collection(E2eCollection.Name)]
 [Trait("Category", "E2E")]
-public sealed class PlannerWorkspaceE2eTests(E2eWebApplicationFactory application) : E2ePageTest(application)
+public sealed partial class PlannerWorkspaceE2eTests(E2eWebApplicationFactory application) : E2ePageTest(application)
 {
 	[Fact]
 	public async Task TaskTrash_RestoresAndPermanentlyDeletesOnlyAfterConfirmation()

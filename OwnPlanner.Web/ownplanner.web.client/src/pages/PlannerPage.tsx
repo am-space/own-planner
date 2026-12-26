@@ -13,10 +13,12 @@ import {
   FormControlLabel,
   IconButton,
   List,
+  ListItem,
   ListItemButton,
   ListItemText,
   MenuItem,
   Paper,
+  Snackbar,
   Stack,
   TextField,
   Typography,
@@ -28,6 +30,8 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import StarIcon from '@mui/icons-material/Star';
 import PushPinIcon from '@mui/icons-material/PushPin';
 import { ApiError, apiService } from '../services/api';
+import TaskColorControl from '../components/TaskColorControl';
+import { taskColorLabels, taskColorOptions } from '../components/taskColors';
 import type {
   GoalHorizon,
   PagedResult,
@@ -41,6 +45,7 @@ import type {
   PlannerTaskDetail,
   PlannerTaskStatus,
   PlannerTaskSummary,
+  TaskClassification,
 } from '../types/api.types';
 import type { PlannerShellOutletContext } from '../components/PlannerShell';
 
@@ -95,6 +100,7 @@ function TaskBrowser({
   const taskListId = searchParams.get('taskListId') ?? '';
   const contextId = searchParams.get('contextId') ?? '';
   const goalId = searchParams.get('goalId') ?? '';
+  const classification = readCanonicalQueryValue<TaskClassification | ''>(searchParams, 'classification', taskColorOptions, '');
   const selected = searchParams.get('selected');
   const offset = readOffset(searchParams);
   const [result, setResult] = useState<PagedResult<PlannerTaskSummary> | null>(null);
@@ -104,6 +110,9 @@ function TaskBrowser({
   const [error, setError] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const savingRef = useRef(new Set<string>());
+  const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(new Set());
+  const [colorError, setColorError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -120,6 +129,7 @@ function TaskBrowser({
       taskListId: taskListId || undefined,
       contextId: contextId || undefined,
       goalId: goalId || undefined,
+      classification: classification || undefined,
       offset,
       limit: pageSize,
     }).then(page => {
@@ -130,7 +140,21 @@ function TaskBrowser({
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [search, status, important, taskListId, contextId, goalId, offset, reloadToken]);
+  }, [search, status, important, taskListId, contextId, goalId, classification, offset, reloadToken]);
+
+  // The last page can become empty when its only task stops matching; show the last page that still exists.
+  const pageVanished = !error && Boolean(result && result.offset > 0 && result.items.length === 0);
+  const lastOffset = result && result.totalCount > 0 ? Math.floor((result.totalCount - 1) / pageSize) * pageSize : 0;
+  const needsLastPage = pageVanished && result?.offset === offset;
+  useEffect(() => {
+    if (!needsLastPage) return;
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      if (lastOffset > 0) next.set('offset', String(lastOffset));
+      else next.delete('offset');
+      return next;
+    }, { replace: true });
+  }, [needsLastPage, lastOffset, setSearchParams]);
 
   useEffect(() => {
     if (!selected) {
@@ -152,7 +176,7 @@ function TaskBrowser({
       .catch(requestError => { if (active) setDetailError(getErrorMessage(requestError)); })
       .finally(() => { if (active) setDetailLoading(false); });
     return () => { active = false; };
-  }, [selected]);
+  }, [selected, reloadToken]);
 
   const updateParams = (updates: Record<string, string | null>, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
@@ -161,80 +185,134 @@ function TaskBrowser({
     if (resetPage && !Object.hasOwn(updates, 'selected')) next.delete('selected');
     setSearchParams(next);
   };
-  const hasFilters = Boolean(search || status !== 'Open' || important || taskListId || contextId || goalId);
+  const hasFilters = Boolean(search || status !== 'Open' || important || taskListId || contextId || goalId || classification);
+
+  const selectColor = async (id: string, value: TaskClassification) => {
+    if (savingRef.current.has(id)) return;
+    savingRef.current.add(id);
+    setSavingIds(new Set(savingRef.current));
+    setColorError(null);
+    try {
+      const saved = await apiService.setTaskClassification(id, value);
+      setResult(page => page && {
+        ...page,
+        items: page.items.map(item => item.id === saved.id ? { ...item, classification: saved.classification } : item),
+      });
+      setDetail(task => task?.id === saved.id ? { ...task, classification: saved.classification } : task);
+      // Reloading also discards list and detail responses that were requested before this change.
+      setReloadToken(token => token + 1);
+    } catch (requestError) {
+      setColorError(requestError instanceof ApiError
+        ? `The color was not changed. ${requestError.status === 404 ? 'The task is no longer available.' : getErrorMessage(requestError)}`
+        : 'Could not confirm that the color was saved. Check your connection and reload the page.');
+    } finally {
+      savingRef.current.delete(id);
+      setSavingIds(new Set(savingRef.current));
+    }
+  };
+  const renderColor = (task: PlannerTaskSummary | PlannerTaskDetail) => (
+    <TaskColorControl
+      taskTitle={task.title}
+      value={task.classification}
+      saving={savingIds.has(task.id)}
+      onSelect={value => void selectColor(task.id, value)}
+    />
+  );
 
   return (
-    <CollectionWithInspector
-      title="Tasks"
-      subtitle="Open work across all task lists"
-      loading={loading}
-      error={error}
-      result={result}
-      hasFilters={hasFilters}
-      emptyLabel="No tasks yet. Ask OwnPlanner to create one from the chat below."
-      filteredEmptyLabel="No tasks match these filters."
-      onRetry={() => setReloadToken(value => value + 1)}
-      selected={selected}
-      onSelect={id => updateParams({ selected: id }, false)}
-      onCloseDetail={() => updateParams({ selected: null }, false)}
-      onPrevious={() => updateParams({ offset: String(Math.max(0, offset - pageSize)) }, false)}
-      onNext={() => updateParams({ offset: String(offset + pageSize) }, false)}
-      filters={
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
-          <TextField
-            label="Search tasks"
-            value={search}
-            onChange={event => updateParams({ search: event.target.value })}
-            size="small"
-            sx={{ minWidth: 220, flex: 1 }}
-          />
-          <TextField select label="Status" value={status} onChange={event => updateParams({ status: event.target.value })} size="small" sx={{ minWidth: 130 }}>
-            {taskStatusOptions.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
-          </TextField>
-          <OptionSelect label="Task list" value={taskListId} onChange={value => updateParams({ taskListId: value })} options={filterOptions?.taskLists ?? []} />
-          <OptionSelect label="Context" value={contextId} onChange={value => updateParams({ contextId: value })} options={filterOptions?.contexts ?? []} />
-          <OptionSelect label="Goal" value={goalId} onChange={value => updateParams({ goalId: value })} options={filterOptions?.goals ?? []} />
-          <FormControlLabel
-            control={<Checkbox checked={important} onChange={event => updateParams({ important: event.target.checked ? 'true' : null })} />}
-            label="Important only"
-          />
-        </Stack>
-      }
-      filterOptionsError={filterOptionsError}
-      renderRow={item => (
-        <>
-          <ListItemText
-            primary={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{item.title}{item.isImportant && <StarIcon color="warning" fontSize="small" />}</Box>}
-            secondary={joinMetadata(item.contextName, item.taskListName, item.recurrence?.summary)}
-            slotProps={{ secondary: { noWrap: true } }}
-          />
-          <Stack direction="row" spacing={0.75} sx={{ ml: 2, alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
-            {item.recurrence && <Chip size="small" label="Recurring series" />}
-            {item.recurrence?.hasOutstandingWork && <Chip size="small" label="Unfinished earlier series" color="warning" />}
-            {item.recurrence?.previousSeriesHasOutstandingWork && <Chip size="small" label="Previous series has unfinished work" color="warning" />}
-            {item.isCompleted && <Chip size="small" label={item.recurrence ? 'Series ended' : 'Completed'} color="success" />}
+    <>
+      <CollectionWithInspector
+        title="Tasks"
+        subtitle="Open work across all task lists"
+        loading={loading || pageVanished}
+        error={error}
+        result={pageVanished ? null : result}
+        hasFilters={hasFilters}
+        emptyLabel="No tasks yet. Ask OwnPlanner to create one from the chat below."
+        filteredEmptyLabel="No tasks match these filters."
+        onRetry={() => setReloadToken(value => value + 1)}
+        selected={selected}
+        onSelect={id => updateParams({ selected: id }, false)}
+        onCloseDetail={() => updateParams({ selected: null }, false)}
+        onPrevious={() => updateParams({ offset: String(Math.max(0, offset - pageSize)) }, false)}
+        onNext={() => updateParams({ offset: String(offset + pageSize) }, false)}
+        filters={
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <TextField
+              label="Search tasks"
+              value={search}
+              onChange={event => updateParams({ search: event.target.value })}
+              size="small"
+              sx={{ minWidth: 220, flex: 1 }}
+            />
+            <TextField select label="Status" value={status} onChange={event => updateParams({ status: event.target.value })} size="small" sx={{ minWidth: 130 }}>
+              {taskStatusOptions.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
+            </TextField>
+            <OptionSelect label="Task list" value={taskListId} onChange={value => updateParams({ taskListId: value })} options={filterOptions?.taskLists ?? []} />
+            <OptionSelect label="Context" value={contextId} onChange={value => updateParams({ contextId: value })} options={filterOptions?.contexts ?? []} />
+            <OptionSelect label="Goal" value={goalId} onChange={value => updateParams({ goalId: value })} options={filterOptions?.goals ?? []} />
+            <TextField
+              select
+              label="Color"
+              value={classification}
+              onChange={event => updateParams({ classification: event.target.value })}
+              size="small"
+              sx={{ minWidth: 150 }}
+            >
+              <MenuItem value="">All</MenuItem>
+              {taskColorOptions.map(value => <MenuItem key={value} value={value}>{taskColorLabels[value]}</MenuItem>)}
+            </TextField>
+            <FormControlLabel
+              control={<Checkbox checked={important} onChange={event => updateParams({ important: event.target.checked ? 'true' : null })} />}
+              label="Important only"
+            />
           </Stack>
-        </>
-      )}
-      detailTitle={detail?.title ?? 'Task details'}
-      detailLoading={detailLoading}
-      detailError={detailError}
-      detail={detail && (
-        <DetailStack>
-          <DetailText label="Description" value={detail.description} multiline />
-          <DetailText label="Status" value={detail.recurrence ? (detail.isCompleted ? 'Series ended' : 'Active series') : (detail.isCompleted ? 'Completed' : 'Open')} />
-          {detail.recurrence && <RecurrenceDetails recurrence={detail.recurrence} onSelect={id => updateParams({ selected: id }, false)} />}
-          <DetailText label="Important" value={detail.isImportant ? 'Yes' : 'No'} />
-          <DetailText label="Task list" value={detail.taskListName} />
-          <DetailText label="Context" value={detail.contextName} />
-          <DetailText label="Goal" value={detail.goalName} />
-          <DetailText label="Focus date" value={formatDate(detail.focusAt)} />
-          <DetailText label="Due date" value={formatDate(detail.dueAt)} />
-          <DetailText label="Created" value={formatDate(detail.createdAt, true)} />
-          <DetailText label="Updated" value={formatDate(detail.updatedAt, true)} />
-        </DetailStack>
-      )}
-    />
+        }
+        filterOptionsError={filterOptionsError}
+        renderRow={item => (
+          <>
+            <ListItemText
+              primary={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{item.title}{item.isImportant && <StarIcon color="warning" fontSize="small" />}</Box>}
+              secondary={joinMetadata(item.contextName, item.taskListName, item.recurrence?.summary)}
+              slotProps={{ secondary: { noWrap: true } }}
+            />
+            <Stack direction="row" spacing={0.75} sx={{ ml: 2, alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+              {item.recurrence && <Chip size="small" label="Recurring series" />}
+              {item.recurrence?.hasOutstandingWork && <Chip size="small" label="Unfinished earlier series" color="warning" />}
+              {item.recurrence?.previousSeriesHasOutstandingWork && <Chip size="small" label="Previous series has unfinished work" color="warning" />}
+              {item.isCompleted && <Chip size="small" label={item.recurrence ? 'Series ended' : 'Completed'} color="success" />}
+            </Stack>
+          </>
+        )}
+        renderRowAction={renderColor}
+        detailTitle={detail?.title ?? 'Task details'}
+        // A refresh keeps the open card, and keyboard focus inside it, in place.
+        detailLoading={detailLoading && detail?.id !== selected}
+        detailError={detailError}
+        detail={detail && (
+          <DetailStack>
+            <DetailText label="Description" value={detail.description} multiline />
+            <DetailText label="Status" value={detail.recurrence ? (detail.isCompleted ? 'Series ended' : 'Active series') : (detail.isCompleted ? 'Completed' : 'Open')} />
+            {detail.recurrence && <RecurrenceDetails recurrence={detail.recurrence} onSelect={id => updateParams({ selected: id }, false)} />}
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.35 }}>Color</Typography>
+              {renderColor(detail)}
+            </Box>
+            <DetailText label="Important" value={detail.isImportant ? 'Yes' : 'No'} />
+            <DetailText label="Task list" value={detail.taskListName} />
+            <DetailText label="Context" value={detail.contextName} />
+            <DetailText label="Goal" value={detail.goalName} />
+            <DetailText label="Focus date" value={formatDate(detail.focusAt)} />
+            <DetailText label="Due date" value={formatDate(detail.dueAt)} />
+            <DetailText label="Created" value={formatDate(detail.createdAt, true)} />
+            <DetailText label="Updated" value={formatDate(detail.updatedAt, true)} />
+          </DetailStack>
+        )}
+      />
+      <Snackbar open={Boolean(colorError)} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+        <Alert severity="error" onClose={() => setColorError(null)}>{colorError}</Alert>
+      </Snackbar>
+    </>
   );
 }
 
@@ -525,6 +603,8 @@ interface CollectionWithInspectorProps<T extends { id: string }> {
   filters: React.ReactNode;
   filterOptionsError?: string | null;
   renderRow: (item: T) => React.ReactNode;
+  /** Interactive content shown beside the row; using it does not select the row. */
+  renderRowAction?: (item: T) => React.ReactNode;
   detailTitle: string;
   detailLoading: boolean;
   detailError: string | null;
@@ -549,6 +629,7 @@ function CollectionWithInspector<T extends { id: string }>({
   filters,
   filterOptionsError,
   renderRow,
+  renderRowAction,
   detailTitle,
   detailLoading,
   detailError,
@@ -616,15 +697,21 @@ function CollectionWithInspector<T extends { id: string }>({
           ) : (
             <List disablePadding aria-label={`${title} results`}>
               {result?.items.map(item => (
-                <ListItemButton
+                <ListItem
                   key={item.id}
-                  id={`planner-row-${item.id}`}
-                  selected={selected === item.id}
-                  onClick={() => onSelect(item.id)}
-                  sx={{ mb: 0.75, border: 1, borderColor: selected === item.id ? 'primary.main' : 'divider', borderRadius: 2, bgcolor: 'background.paper' }}
+                  disablePadding
+                  sx={{ mb: 0.75, border: 1, borderColor: selected === item.id ? 'primary.main' : 'divider', borderRadius: 2, bgcolor: 'background.paper', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' } }}
                 >
-                  {renderRow(item)}
-                </ListItemButton>
+                  <ListItemButton
+                    id={`planner-row-${item.id}`}
+                    selected={selected === item.id}
+                    onClick={() => onSelect(item.id)}
+                    sx={{ borderRadius: 2, minWidth: 0 }}
+                  >
+                    {renderRow(item)}
+                  </ListItemButton>
+                  {renderRowAction && <Box sx={{ flexShrink: 0, px: { xs: 2, sm: 1.5 }, pb: { xs: 1, sm: 0 } }}>{renderRowAction(item)}</Box>}
+                </ListItem>
               ))}
             </List>
           )}

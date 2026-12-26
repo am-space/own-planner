@@ -17,7 +17,7 @@ describe.
 | [`docker.md`](docker.md) | Container build and operating notes |
 | [`testing.md`](testing.md) | Local, CI, and deterministic browser E2E verification |
 | [`dependency-baselines.md`](dependency-baselines.md) | Supported dependency majors, compatibility exclusions, and audit commands |
-| [`planner-workspace.md`](planner-workspace.md) | Read-only planner UI, HTTP contract, and tenant-safe read path |
+| [`planner-workspace.md`](planner-workspace.md) | Planner UI, task colors, HTTP contract, and tenant-safe access |
 | [`telegram-integration.md`](telegram-integration.md) | Private Telegram bot setup, identity, delivery, and cleanup |
 | [`day-work.md`](day-work.md) | Daily execution, deadlines, overdue warnings and bounded drill-down |
 | [`general-attention.md`](general-attention.md) | Today-first General attention, exact counts and section drill-down |
@@ -29,10 +29,9 @@ describe.
 
 ## Plans
 
-The [OpenSpec pilot](openspec.md) starts with [task colors, V1.1](../openspec/changes/add-task-colors/proposal.md).
-Review the [acceptance scenarios](../openspec/changes/add-task-colors/specs/task-colors/spec.md),
-[design](../openspec/changes/add-task-colors/design.md) and [tasks](../openspec/changes/add-task-colors/tasks.md).
-Pilot changes use
+The [OpenSpec pilot](openspec.md) delivered task colors, V1.1. Its current behavior is in the
+[task colors specification](../openspec/specs/task-colors/spec.md); the original plan is
+[archived](../openspec/changes/archive/2026-12-26-add-task-colors/proposal.md). Pilot changes use
 [`openspec/changes/`](../openspec/changes/) and publish current behavior in
 [`openspec/specs/`](../openspec/specs/). The plan lifecycle below covers other work.
 
@@ -116,6 +115,7 @@ ADRs describe decisions as actually shipped. Start new records from [`adr/templa
 - [`ADR-0042`](adr/0042-shared-recurrence-mcp-chat.md) — shared recurrence operations, stable MCP contracts and scoped chat safety
 
 - [`ADR-0043`](adr/0043-recurring-series-planner-readiness.md) — series Planner details, outstanding predecessor work and final integration evidence
+- [`ADR-0044`](adr/0044-task-colors-and-completion-snapshots.md) — current task color, completion snapshots and field-level task writes
 
 ## Historical plans
 

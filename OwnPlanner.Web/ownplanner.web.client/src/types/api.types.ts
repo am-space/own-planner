@@ -130,7 +130,7 @@ export interface TelegramConnectionLink {
   expiresAtUtc: string;
 }
 
-// Read-only planner workspace types
+// Planner workspace types
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;
@@ -140,6 +140,7 @@ export interface PagedResult<T> {
 }
 
 export type PlannerTaskStatus = 'Open' | 'Completed' | 'All';
+export type TaskClassification = 'Undecided' | 'Green' | 'Red' | 'Excluded';
 export type PlannerGoalStatus = 'Active' | 'Achieved' | 'Dropped' | 'Paused' | 'All';
 export type GoalHorizon = 'Monthly' | 'Quarterly' | 'Yearly' | 'TargetDate';
 export type GoalStatus = 'Active' | 'Achieved' | 'Dropped' | 'Paused';
@@ -152,6 +153,7 @@ export interface PlannerTaskQuery {
   taskListId?: string;
   contextId?: string;
   goalId?: string;
+  classification?: TaskClassification;
   offset?: number;
   limit?: number;
 }
@@ -192,6 +194,7 @@ export interface PlannerTaskSummary {
   recurrence?: PlannerRecurrence | null;
   isCompleted: boolean;
   isImportant: boolean;
+  classification: TaskClassification;
   dueAt: string | null;
   focusAt: string | null;
   updatedAt: string;
@@ -207,6 +210,13 @@ export interface PlannerTaskDetail extends Omit<PlannerTaskSummary, 'description
   description: string | null;
   createdAt: string;
   completedAt: string | null;
+  classificationAtCompletion: TaskClassification | null;
+  goalIdAtCompletion: string | null;
+}
+
+export interface TaskClassificationResult {
+  id: string;
+  classification: TaskClassification;
 }
 
 export interface TrashedTask {

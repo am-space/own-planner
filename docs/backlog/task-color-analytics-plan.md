@@ -2,7 +2,7 @@
 
 **Status:** Backlog
 
-Опирается на [снимки V1.1](../../openspec/changes/add-task-colors/specs/task-colors/spec.md) и [правила предложений V1.2](task-colors-plan.md). Пользователь видит аналитику в чате Reflection и карточках Goals. Отдельный дашборд в V1 не входит.
+Опирается на [снимки V1.1](../../openspec/specs/task-colors/spec.md) и [правила предложений V1.2](task-colors-plan.md). Пользователь видит аналитику в чате Reflection и карточках Goals. Отдельный дашборд в V1 не входит.
 
 ## Карточка цели
 
