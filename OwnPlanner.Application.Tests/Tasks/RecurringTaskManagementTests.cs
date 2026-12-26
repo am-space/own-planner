@@ -22,7 +22,8 @@ public sealed class RecurringTaskManagementTests
 		_lists.GetAsync(list.Id, ct).Returns(list);
 		_calendar.ResolveAsync("today", ct).Returns(PlanningCalendarResolver.Resolve("today", new(2026, 11, 14, 12, 0, 0, DateTimeKind.Utc), "Asia/Tokyo", 0));
 		var result = await Service.CreateAsync("Work", list.Id, new(2026, 11, 14), new(RecurrenceFrequency.Weekly, 2, [DayOfWeek.Friday]),
-			MissedOccurrencePolicy.RetainEachObligation, description: "Details", isImportant: true, goalId: goal, ct: ct);
+			MissedOccurrencePolicy.RetainEachObligation, description: "Details", isImportant: true, goalId: goal, ct: ct, classification: TaskClassification.Green);
+		result.Task.Classification.Should().Be(TaskClassification.Green); // TASK-COLOR-08
 		await _tasks.Received(1).AddAsync(Arg.Is<TaskItem>(t => t != null && t.Recurrence != null && t.Recurrence.Rule.WeekStart == DayOfWeek.Sunday
 			&& t.Recurrence.Rule.Interval == 2 && t.Title == "Work" && t.Description == "Details" && t.IsImportant && t.GoalId == goal
 			&& !t.IsCompleted && t.FocusAt == null && t.DueAt == null), ct);

@@ -43,6 +43,7 @@ The additive API surface is authenticated with the existing cookie scheme:
 ```text
 GET /api/planner/tasks
 GET /api/planner/tasks/{id}
+PUT /api/planner/tasks/{id}/classification
 GET /api/planner/tasks/trash
 POST /api/planner/tasks/trash/{id}/restore
 DELETE /api/planner/tasks/trash/{id}
@@ -84,7 +85,16 @@ authenticated planner session; planner routes and query parameters never accept 
 path. The React application calls these HTTP endpoints directly and does not invoke MCP tools for UI
 browsing.
 
-Task browsing remains read-only. Trash mutations delegate to the shared `ITaskItemService`, while
+`GET /api/planner/tasks` accepts an optional `classification` filter (`Undecided`, `Green`, `Red` or
+`Excluded`; absent means all), applied before counting and paging. Task rows and details return the
+current `classification`; details add `classificationAtCompletion` and `goalIdAtCompletion`, null when
+no snapshot exists. `PUT /api/planner/tasks/{id}/classification` takes `{ "classification": "Green" }`
+and returns the task `id` with the saved value. It is idempotent and changes no other field. An
+omitted or unknown value, including a number or different letter case, returns 400. A missing, trashed
+or another user's task returns 404. A task in an archived list can be classified; the list stays
+archived. The Tasks page does not use the filter or this write yet.
+
+The Tasks page remains read-only. Trash and classification mutations delegate to the shared `ITaskItemService`, while
 tenant selection and initialization remain controller concerns. No route accepts user or database
 identity from the client.
 

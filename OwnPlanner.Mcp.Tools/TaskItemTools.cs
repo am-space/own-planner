@@ -4,6 +4,7 @@ using ModelContextProtocol.Server;
 using OwnPlanner.Application.Common;
 using OwnPlanner.Application.Calendar;
 using OwnPlanner.Application.Tasks;
+using OwnPlanner.Domain.Tasks;
 
 namespace OwnPlanner.Mcp.Tools;
 
@@ -27,16 +28,19 @@ public class TaskItemTools
 		_calendar = calendar;
 	}
 
-	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Returns task information.")]
-	public async Task<object> CreateTask(string title, Guid taskListId, string? description = null, string? dueAt = null, Guid? goalId = null)
+	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information.")]
+	public async Task<object> CreateTask(string title, Guid taskListId, string? description = null, string? dueAt = null, Guid? goalId = null, string? classification = null)
 	{
+		var selected = TaskClassification.Undecided;
+		if (classification is not null && !TaskClassificationNames.TryParse(classification, out selected))
+			return new { error = TaskClassificationNames.Expected };
 		try
 		{
 			DateTime? dueDate = null;
 			if (!string.IsNullOrEmpty(dueAt) && TryParseDeadline(dueAt, out var parsed))
 				dueDate = parsed;
 
-			var dto = await _service.CreateAsync(title, taskListId, description, dueDate, goalId: goalId);
+			var dto = await _service.CreateAsync(title, taskListId, description, dueDate, goalId: goalId, classification: selected);
 			return dto;
 		}
 		catch (KeyNotFoundException ex)
@@ -45,7 +49,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_get", Idempotent = true, ReadOnly = true), Description("Get a task by id. IsRecurring identifies a stored series; recurring_task_get returns its schedule.")]
+	[McpServerTool(Name = "taskitem_get", Idempotent = true, ReadOnly = true), Description("Get a task by id. IsRecurring identifies a stored series; recurring_task_get returns its schedule. classification is the current user choice. For a completed ordinary task classificationAtCompletion and goalIdAtCompletion are the values recorded then: an absent classificationAtCompletion means no snapshot exists (never substitute current values), while a present one without goalIdAtCompletion means there was no goal.")]
 	public async Task<object> GetTask(Guid id)
 	{
 		var dto = await _service.GetAsync(id);
@@ -192,6 +196,21 @@ public class TaskItemTools
 		}
 	}
 
+	[McpServerTool(Name = "taskitem_set_classification", Idempotent = true), Description("Record the user's explicit classification of a task or whole recurring series: Green (moves toward a result), Red (keeps what is achieved), Excluded (user declined to classify) or Undecided (reset the choice). Use only on the user's explicit command; discussing or suggesting a color is not a command. Changes no other field and no recorded completion.")]
+	public async Task<object> SetTaskClassification(Guid id, string classification, CancellationToken cancellationToken = default)
+	{
+		if (!TaskClassificationNames.TryParse(classification, out var selected))
+			return new { error = TaskClassificationNames.Expected };
+		try
+		{
+			return await _service.SetClassificationAsync(id, selected, cancellationToken);
+		}
+		catch (KeyNotFoundException ex)
+		{
+			return new { error = ex.Message };
+		}
+	}
+
 	[McpServerTool(Name = "taskitem_list_by_focus_date", Idempotent = true, ReadOnly = true), Description("List tasks by focus date (My Day / planned work date), paginated (default 25 per page, max 100). focusDate represents when you plan to work on the task, not the task deadline. If focusDate is empty, uses current UTC date. Opt in with calendarPeriod=today to resolve fresh local today using user calendar settings; do not also provide focusDate. This adds calendar metadata while preserving page fields. Reminders need not be enabled. Returns { items, totalCount, offset, limit, hasMore }; increase offset to page when hasMore is true. Each item's description is a short preview — call taskitem_get for the full description. Set includeCompleted=true to also include completed tasks.")]
 	public async Task<object> ListTasksByFocusDate(string? focusDate = null, bool includeCompleted = false, int limit = 25, int offset = 0, string? calendarPeriod = null, CancellationToken cancellationToken = default)
 	{
@@ -289,7 +308,7 @@ public class TaskItemTools
 		dto.CompletedAt,
 		dto.TaskListId,
 		dto.FocusAt,
-		dto.GoalId);
+		dto.GoalId) { Classification = dto.Classification };
 
 	private static string? TruncateDescription(string? description)
 		=> string.IsNullOrEmpty(description) || description.Length <= DescriptionPreviewMaxLength

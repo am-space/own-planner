@@ -19,6 +19,9 @@ public enum TaskClassification
 /// <summary>Explicit mapping between classifications and their stable external contract names.</summary>
 public static class TaskClassificationNames
 {
+	/// <summary>Safe validation message listing the accepted names.</summary>
+	public const string Expected = "classification must be Undecided, Green, Red or Excluded.";
+
 	public static string ToContractName(this TaskClassification classification) => classification switch
 	{
 		TaskClassification.Undecided => "Undecided",

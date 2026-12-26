@@ -12,12 +12,13 @@ namespace OwnPlanner.Mcp.Tools;
 public sealed class RecurringTaskTools(IRecurringTaskManagement management, IPlanningWorkReader reader,
 	ITaskOccurrenceHistory history, IRecurringTaskLifecycle lifecycle)
 {
-	[McpServerTool(Name = "recurring_task_create"), Description("Create ONE recurring series parent. Required missedPolicy: SkipExpiredPeriods or RetainEachObligation; ask the user if unspecified, never infer from the title. frequency Weekly requires weekdays (Sunday..Saturday names); Monthly requires monthDays (1..31, clamped/deduplicated per month). interval positive. startDate/endDate are YYYY-MM-DD, end inclusive; no daily frequency, deadlines or timed reminders. Weekly alignment uses shared calendar settings. Ordinary creation stays taskitem_create.")]
+	[McpServerTool(Name = "recurring_task_create"), Description("Create ONE recurring series parent. Required missedPolicy: SkipExpiredPeriods or RetainEachObligation; ask the user if unspecified, never infer from the title. frequency Weekly requires weekdays (Sunday..Saturday names); Monthly requires monthDays (1..31, clamped/deduplicated per month). interval positive. startDate/endDate are YYYY-MM-DD, end inclusive; no daily frequency, deadlines or timed reminders. Weekly alignment uses shared calendar settings. Optional classification is the user's explicit choice for the whole series: Undecided, Green, Red or Excluded; omit it unless stated, never infer it. Ordinary creation stays taskitem_create.")]
 	public Task<object> Create(string title, Guid taskListId, string startDate, string frequency, string missedPolicy,
 		int interval = 1, string[]? weekdays = null, int[]? monthDays = null, string? endDate = null,
-		string? description = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default) =>
+		string? description = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, string? classification = null) =>
 		Run(async () => await management.CreateAsync(title, taskListId, Date(startDate), Rule(frequency, interval, weekdays, monthDays)!,
-			Named<MissedOccurrencePolicy>(missedPolicy), OptionalDate(endDate), description, isImportant, goalId, ct));
+			Named<MissedOccurrencePolicy>(missedPolicy), OptionalDate(endDate), description, isImportant, goalId, ct,
+			classification is null ? TaskClassification.Undecided : Named<TaskClassification>(classification)));
 
 	[McpServerTool(Name = "recurring_task_configure"), Description("Configure an existing active ORDINARY task as a series, preserving common fields. Required explicit missedPolicy and Weekly weekdays or Monthly monthDays. Dates YYYY-MM-DD. Cannot overwrite an existing series: use successor preview/apply to replace its schedule.")]
 	public Task<object> Configure(Guid taskId, string startDate, string frequency, string missedPolicy,
@@ -37,14 +38,14 @@ public sealed class RecurringTaskTools(IRecurringTaskManagement management, IPla
 			Named<OrdinaryTaskSelection>(ordinaryTasks), status == "All" ? null : Named<PlanningWorkStatus>(status),
 			kind is null ? null : Named<PlanningWorkKind>(kind), taskId, taskListId, goalId, contextId, importantOnly, search, offset, limit), ct));
 
-	[McpServerTool(Name = "task_occurrence_history", ReadOnly = true, Idempotent = true), Description("Read recorded facts including closed/predecessor series and dates outside shortened generation bounds. basis ScheduledDate requires startDate/endExclusiveDate YYYY-MM-DD; CompletionTime requires startUtc/endExclusiveUtc ISO instants with Z or explicit offset. Use exactly one basis (max 3660 days); limit 1..100. Optional taskId. Scheduled date and actual CompletedAt are independent, never infer one from the other. Returns exact counts, calendar and source metadata, no generated history or writes.")]
+	[McpServerTool(Name = "task_occurrence_history", ReadOnly = true, Idempotent = true), Description("Read recorded facts including closed/predecessor series and dates outside shortened generation bounds. basis ScheduledDate requires startDate/endExclusiveDate YYYY-MM-DD; CompletionTime requires startUtc/endExclusiveUtc ISO instants with Z or explicit offset. Use exactly one basis (max 3660 days); limit 1..100. Optional taskId. Scheduled date and actual CompletedAt are independent, never infer one from the other. Returns exact counts, calendar and source metadata, no generated history or writes. A completed fact carries classificationAtCompletion and goalIdAtCompletion as recorded; an absent classificationAtCompletion means no snapshot exists, never substitute the current series values.")]
 	public Task<object> History(string basis, string? startDate = null, string? endExclusiveDate = null,
 		string? startUtc = null, string? endExclusiveUtc = null, Guid? taskId = null, int offset = 0, int limit = 25,
 		CancellationToken ct = default) => Run(async () => await history.QueryAsync(new(Named<OccurrenceHistoryBasis>(basis),
 			startDate is null && endExclusiveDate is null ? null : new(Date(startDate), Date(endExclusiveDate)),
 			Instant(startUtc), Instant(endExclusiveUtc), taskId, offset, limit), ct));
 
-	[McpServerTool(Name = "task_occurrence_get", ReadOnly = true, Idempotent = true), Description("Read one recorded fact by original taskId and occurrenceDate YYYY-MM-DD, including closed/predecessor history. A missing fact is not proof of completion or an eligible pending date; inspect planning_work_query. No writes.")]
+	[McpServerTool(Name = "task_occurrence_get", ReadOnly = true, Idempotent = true), Description("Read one recorded fact by original taskId and occurrenceDate YYYY-MM-DD, including closed/predecessor history. A missing fact is not proof of completion or an eligible pending date; inspect planning_work_query. A completed fact carries its recorded classificationAtCompletion and goalIdAtCompletion when a snapshot exists. No writes.")]
 	public Task<object> Fact(Guid taskId, string occurrenceDate, CancellationToken ct = default) => Run(async () =>
 		(object?)await history.GetAsync(new(taskId, Date(occurrenceDate)), ct) ?? new { error = "Occurrence fact not found." });
 

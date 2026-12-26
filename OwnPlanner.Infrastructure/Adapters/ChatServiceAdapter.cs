@@ -28,6 +28,7 @@ namespace OwnPlanner.Infrastructure.Adapters
 			In execution behavior, apply clearly authorized changes without an additional confirmation step; if any target is ambiguous, return an unresolved question.
 			Finish with only a JSON object containing: summary (string, at most 2000 characters), warnings and unresolvedQuestions (at most 8 strings each, 500 characters each), and proposedPlan (at most 20 objects with description up to 500 characters, optional taskId and taskListId UUIDs).
 			Proposal steps are suggestions, never confirmed actions.
+			Set classification at creation or with taskitem_set_classification only when the objective/brief directly contains the user's choice of color for that task. Otherwise omit it: never choose, infer or suggest a color, and leave existing tasks' colors unchanged.
 			For task creation, set goalId only when the objective/brief explicitly authorizes that task-to-goal link.
 			Never infer a goal link from relevance, a goal reference alone, or the planning scope. Leave other new tasks unlinked; the parent handles one combined suggestion after creation.
 			""";

@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using OwnPlanner.Domain.Tasks;
 using OwnPlanner.Mcp.Tools;
 
 namespace OwnPlanner.Web.Server.Services;
@@ -27,6 +28,8 @@ internal static class ToolResultJson
 	{
 		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
 		Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+		// Domain occurrence facts are returned directly by some tools; keep the contract names there too.
+		Converters = { new JsonStringEnumConverter<TaskClassification>() },
 		TypeInfoResolver = new DefaultJsonTypeInfoResolver
 		{
 			Modifiers = { DropAuditTimestamps, TaskToolSerialization.KeepTaskDeadline }
