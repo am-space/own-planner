@@ -2,6 +2,7 @@ schema: spec-driven
 skillsScope: project
 
 context: |
+  Write all OpenSpec artifacts in English, including requirements and scenarios.
   Follow AGENTS.md and the closest component guidance. The issue or direct request
   explains the outcome. During the pilot the OpenSpec change owns the requirements,
   design and tasks. Do not maintain a parallel docs/*-plan.md for the same scope.

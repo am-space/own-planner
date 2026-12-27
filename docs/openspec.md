@@ -24,11 +24,26 @@ has cached an older skill list. Git must preserve the relative symlinks in `.cla
 
 | Step | Codex skill | Claude Code |
 |---|---|---|
+| Document an existing workflow | `$openspec-baseline` | `/openspec-baseline` |
 | Explore behavior and ambiguities | `$openspec-explore` | `/openspec-explore` |
 | Propose a change | `$openspec-propose` | `/openspec-propose` |
 | Implement the reviewed tasks | `$openspec-apply-change` | `/openspec-apply-change` |
 | Compare implementation to requirements | `$openspec-verify-change` | `/openspec-verify-change` |
 | Sync and archive | `$openspec-archive-change` | `/openspec-archive-change` |
+
+## Document existing behavior
+
+Use the [OwnPlanner baseline skill](../.agents/skills/openspec-baseline/SKILL.md) for
+one workflow from the retrospective plan. For example, ask it to explore ordinary
+tasks and prepare `baseline-task-lifecycle` for review. The first handoff includes
+scenarios, evidence and open questions. Keep suspected defects separate.
+
+For a new baseline, start from `origin/master` on a dedicated branch. Reserve the
+`Plan branch` line for handing off an existing change. After reviewing the scenarios,
+explicitly ask the agent to apply the approved baseline in the same PR. This adds
+traceability and verification while preserving the behavior of the application.
+The baseline skill is maintained in this repository separately from the generated
+OpenSpec workflows.
 
 ## Follow one change
 

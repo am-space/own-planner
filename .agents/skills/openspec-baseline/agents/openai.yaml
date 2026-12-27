@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenSpec Baseline"
+  short_description: "Document existing OwnPlanner behavior in OpenSpec"
+  default_prompt: "Use $openspec-baseline to reconstruct an existing OwnPlanner workflow and prepare its scenarios for review."

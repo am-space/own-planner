@@ -147,6 +147,9 @@ Read the closest applicable `AGENTS.md` before changing a component:
 
 ## Documentation process
 
+Write all project documentation in English, including OpenSpec requirements and scenarios.
+Use English for GitHub issues, pull requests and review discussions.
+
 Use [the OpenSpec pilot](docs/openspec.md) for the first task-color change and any other
 change explicitly selected for OpenSpec. Read `openspec/config.yaml` and the relevant
 `openspec/specs/` before proposing changes. The issue or direct request explains why.
