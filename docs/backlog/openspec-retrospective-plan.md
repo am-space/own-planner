@@ -1,154 +1,157 @@
-# Ретроспективное описание OwnPlanner в OpenSpec
+# Documenting existing OwnPlanner behavior in OpenSpec
 
 **Status:** Backlog
 
-## Результат
+## Outcome
 
-Для каждой действующей функции можно найти правило в `openspec/specs/<capability>/spec.md`,
-наблюдаемые сценарии и свидетельства проверки. По ID требования можно перейти к связанным
-действиям интерфейса, HTTP, MCP и тестам. При следующей доработке автор открывает этот
-раздел и описывает только изменения поведения.
+For each shipped feature, readers can find its rules in `openspec/specs/<capability>/spec.md`,
+observable scenarios and verification evidence. A requirement ID leads to the relevant UI
+actions, HTTP operations, MCP tools and tests. When changing a feature, the author opens
+that section and describes only the changes in behavior.
 
-Этот план задаёт порядок работ. Для каждой части заводим отдельное изменение по
-[процессу OpenSpec](../openspec.md). В нём храним требования, решения, задачи и результаты
-проверки. Сохраняем существующие ADR, руководства и историю поставок.
+This plan sets the order of work. Create a separate change for each part using the
+[OpenSpec workflow](../openspec.md). Keep requirements, decisions, tasks and verification
+results in that change. Preserve existing ADRs, guides and release history.
 
-## Отправная точка
+## Starting point
 
-Срез [`master` после PR #117](https://github.com/am-space/own-planner/commit/6d2984518faf5eca528b4a81eef021790c9cec50)
-и [его проверка в CI](https://github.com/am-space/own-planner/actions/runs/52144082852).
-В [task-colors](../../openspec/specs/task-colors/spec.md) уже есть 10 требований и 30 сценариев.
-Сохраняем ID и границы этой спецификации. В частности, снимок при завершении остаётся
-в `TASK-COLOR-09`, даже если на него ссылаются правила жизненного цикла задачи.
+Use [`master` after PR #117](https://github.com/am-space/own-planner/commit/6d2984518faf5eca528b4a81eef021790c9cec50)
+and [its CI run](https://github.com/am-space/own-planner/actions/runs/52144082852)
+as the baseline. The [task-colors specification](../../openspec/specs/task-colors/spec.md)
+already contains 10 requirements and 30 scenarios. Preserve its IDs and scope. In particular,
+`TASK-COLOR-09` continues to own the completion snapshot rule even when task lifecycle
+requirements reference it.
 
-Четыре [выгрузки CI](../testing.md#api-contract-artifacts) дают исходный перечень.
+Four [CI exports](../testing.md#api-contract-artifacts) provide the initial inventory.
 
-| Источник | Что проверяем в этом срезе |
+| Source | What to check at this revision |
 |---|---|
-| `frontend-map.json` | 11 экранов и 3 перенаправления. Учитываем команды, диалоги и состояния внутри каждого экрана. |
-| `openapi.json` | 44 операции на 40 путях. Единица учёта — метод и путь. Пять диагностических операций `/api/TestException/*` учитываем отдельно от продукта. |
-| `mcp-tools.json` | 75 инструментов. По реализации и тестам дополнительно выясняем результаты, ошибки, полномочия и побочные эффекты. |
-| `traceability.json` | У всех 10 требований есть ссылки на тесты, у трёх есть разметка React. 92 ссылки на строки тестов могут повторно указывать на один сценарий. |
+| `frontend-map.json` | 11 screens and 3 redirects. Include actions, dialogs and states within each screen. |
+| `openapi.json` | 44 operations on 40 paths. Count each method and path pair once. Track the five diagnostic operations under `/api/TestException/*` separately from product operations. |
+| `mcp-tools.json` | 75 tools. Inspect the implementation and tests for results, errors, permissions and side effects. |
+| `traceability.json` | All 10 requirements have test links and three have React annotations. The 92 test line references can point to the same scenario more than once. |
 
-Вручную добавляем то, чего нет в этих перечнях. Например, команды Telegram и консоли,
-фоновые напоминания, лимиты использования, разграничение пользователей, разрешения
-режимов чата, поведение на границах локальных суток и при повторной отправке команды.
-Наличие инструмента в каталоге само по себе не даёт ассистенту права его вызвать.
+Manually add behavior missing from these inventories. Examples include Telegram and
+console commands, background reminders, usage limits, user isolation, chat mode permissions,
+local day boundaries and repeated commands. A tool's presence in the catalog alone
+does not authorize the assistant to call it.
 
-Вне среза остаются [предложения цветов V1.2](https://github.com/am-space/own-planner/issues/115),
-[историческая аналитика V1.3](task-color-analytics-plan.md) и [типы целей V2](goal-types-plan.md).
-Если новая функция уже попала в `master` к началу этапа, сначала сверяем её спецификацию
-и описываем оставшиеся пробелы.
+The baseline excludes [V1.2 color suggestions](https://github.com/am-space/own-planner/issues/115),
+[V1.3 historical analytics](task-color-analytics-plan.md) and [V2 goal types](goal-types-plan.md).
+If a new feature has already reached `master` by the start of a stage, review its
+specification first and document any remaining gaps.
 
-## Очерёдность
+## Sequence
 
-Этап включает несколько небольших PR. Каждый PR закрывает одну проверяемую часть.
-Названия разделов ниже предварительные. Для общих правил выбираем одно место и ссылаемся
-на него из остальных разделов.
+Each stage consists of several small PRs. Each PR covers one verifiable part.
+The capability names below are provisional. Define each shared rule in one place
+and reference it from the other sections.
 
-| Этап | Предлагаемые разделы OpenSpec | Что должно стать проверяемым |
+| Stage | Proposed OpenSpec capabilities | What reviewers should be able to verify |
 |---|---|---|
-| 1. Обычные задачи и рабочее пространство | `task-lifecycle`, `planner-workspace`, `task-trash`, `lists-and-contexts` | Создание и частичное обновление, завершение и повторное открытие, фокус и срок, важность. Список, карточка, поиск, фильтры, страницы, ссылки и мобильная навигация. Inbox, контексты и архив списков. Корзина, восстановление и окончательное удаление. |
-| 2. Доступ и данные пользователя | `account-access`, `account-data`, `mcp-access`, `usage-limits` | Регистрация, вход, выход, сессии, почта и сброс пароля. Изоляция данных, статистика, квоты, экспорт и удаление аккаунта. Создание и отзыв токенов, границы доступа через HTTP, stdio и встроенный адаптер. |
-| 3. Цели и заметки | `goals`, `goal-links`, `notes` | Состояния цели, пауза и возобновление, горизонт и метрики. Привязка и отвязка задач и заметок, подтверждение предложения о связи. Списки заметок, закрепление, перенос, поиск и удаление. |
-| 4. Календарь и повторения | `user-calendar`, `recurring-tasks`, `task-occurrences`, `planning-work` | Часовой пояс, начало недели, UTC при отсутствии настроек, смена времени. Правило серии, замена расписания, пропуски и возобновление. Выполнение конкретной даты, история, общий подсчёт задач и повторений. |
-| 5. Чат и планирование | `chat-session`, `chat-permissions`, `planning-reports`, `delegated-planning` | История и очистка диалога, подсказки, форматирование, ошибки. Права и подтверждения для General, Day Work, Week Planning, Global Planning, System Analysis и Reflection. Поиск и делегирование, источники и ограничения сводок, сравнение плановых дат с фактом. |
-| 6. Обзор недели и каналы | `weekly-review`, `review-reminders`, `telegram`, `console-chat` | Выбор недели, зафиксированный состав обзора, переносы, защита от устаревших действий. Завершение, пропуск, отложенный обзор и доставка напоминаний. Привязка и отключение Telegram, повторные обновления, команды консоли и различия между каналами. |
+| 1. Ordinary tasks and workspace | `task-lifecycle`, `planner-workspace`, `task-trash`, `lists-and-contexts` | Creation and partial updates, completion and reopening, focus dates, deadlines and importance. List and card views, search, filters, pagination, links and mobile navigation. Inbox, contexts and list archiving. Trash, restoration and permanent deletion. |
+| 2. Access and user data | `account-access`, `account-data`, `mcp-access`, `usage-limits` | Registration, sign-in, sign-out, sessions, email and password reset. Data isolation, statistics, quotas, export and account deletion. Token creation and revocation, access boundaries across HTTP, stdio and the in-process adapter. |
+| 3. Goals and notes | `goals`, `goal-links`, `notes` | Goal states, pausing and resuming, horizon and metrics. Linking and unlinking tasks and notes, confirming suggested links. Note lists, pinning, moving, search and deletion. |
+| 4. Calendar and recurrence | `user-calendar`, `recurring-tasks`, `task-occurrences`, `planning-work` | Time zone, start of week, UTC fallback when settings are absent and clock changes. Series rules, schedule replacement, skips and resumption. Completing a specific date, history and combined counts of tasks and occurrences. |
+| 5. Chat and planning | `chat-session`, `chat-permissions`, `planning-reports`, `delegated-planning` | Conversation history and clearing, suggestions, formatting and errors. Permissions and confirmations for General, Day Work, Week Planning, Global Planning, System Analysis and Reflection. Search and delegation, summary sources and limits, comparison of planned and actual dates. |
+| 6. Weekly review and channels | `weekly-review`, `review-reminders`, `telegram`, `console-chat` | Week selection, fixed review membership, carryover and protection against stale actions. Completion, skipping, deferral and reminder delivery. Telegram linking and disconnection, duplicate updates, console commands and channel differences. |
 
-Изоляцию пользователей проверяем с первого PR. Второй этап собирает общие правила.
-Календарь и повторения идут до отчётов и обзора недели, чтобы один раз согласовать,
-что считать работой за период. Если очередная доработка затрагивает ещё не описанный
-раздел, его можно взять раньше и отдельно показать прежнее и новое поведение.
+Check user isolation from the first PR. Stage 2 consolidates the shared rules.
+Calendar and recurrence come before reports and weekly review so we can agree once
+on what counts as work within a period. If a new change touches an undocumented
+area, move that area forward and describe the previous and new behavior separately.
 
-### Как проверить полноту перечня
+### Checking inventory coverage
 
-Для инвентаризации каждую операцию учитываем один раз по основному разделу. В самой
-матрице одна операция может иметь несколько ID. Числа фиксируют начальный срез и
-пересчитываются при изменении контрактов.
+Count each operation once under its primary capability for inventory purposes.
+In the matrix, a single operation can have several IDs. The figures below capture
+the starting point. Recalculate them when contracts change.
 
-| Раздел | Экраны | HTTP | MCP | Граница подсчёта |
+| Area | Screens | HTTP | MCP | Counting scope |
 |---|---:|---:|---:|---|
-| Уже описанный цвет | 0 | 1 | 1 | Изменение классификации задачи. Экран Tasks учтён в этапе 1. |
-| 1 | 2 | 6 | 25 | Tasks, Trash, чтение задач, корзина и `filter-options`. Семейства `context_*`, `tasklist_*` и `taskitem_*` без классификации и двух операций с целями. |
-| 2 | 5 | 13 | 0 | Четыре экрана авторизации и Settings. Операции Auth и Account. Доступ к MCP проверяем поперёк каталога. |
-| 3 | 2 | 4 | 23 | Goals и Notes. Семейства `goal_*`, `noteitem_*`, `notelist_*`, а также `taskitem_link_goal` и `taskitem_list_by_goal`. |
-| 4 | 0 | 0 | 13 | `calendar_period_get`, `datetime_get_current`, `planning_work_query`, `recurring_task_*` и `task_occurrence_*`. Используют уже учтённые экраны и HTTP. |
-| 5 | 1 | 6 | 6 | Chat, пять инструментов `*_report_get` и `general_attention_get`. |
-| 6 | 1 | 9 | 7 | Weekly Review, HTTP-операции обзора и Telegram, `weekly_review_*`. Настройки и чат уже учтены. |
-| Диагностика | 0 | 5 | 0 | TestException. Проверить назначение и фактическую доступность отдельно. |
-| **Всего** | **11** | **44** | **75** | Три перенаправления проверяем вместе с навигацией на этапе 1. |
+| Task color already covered | 0 | 1 | 1 | Changing a task's classification. Stage 1 counts the Tasks screen. |
+| 1 | 2 | 6 | 25 | Tasks, Trash, task reads, Trash operations and `filter-options`. The `context_*`, `tasklist_*` and `taskitem_*` families excluding classification and two goal operations. |
+| 2 | 5 | 13 | 0 | Four authentication screens and Settings. Auth and Account operations. Check MCP access across the catalog. |
+| 3 | 2 | 4 | 23 | Goals and Notes. The `goal_*`, `noteitem_*` and `notelist_*` families plus `taskitem_link_goal` and `taskitem_list_by_goal`. |
+| 4 | 0 | 0 | 13 | `calendar_period_get`, `datetime_get_current`, `planning_work_query`, `recurring_task_*` and `task_occurrence_*`. These use screens and HTTP operations already counted. |
+| 5 | 1 | 6 | 6 | Chat, five `*_report_get` tools and `general_attention_get`. |
+| 6 | 1 | 9 | 7 | Weekly Review, review and Telegram HTTP operations, `weekly_review_*`. Settings and chat are already counted. |
+| Diagnostics | 0 | 5 | 0 | TestException. Check its purpose and actual accessibility separately. |
+| **Total** | **11** | **44** | **75** | Check the three redirects alongside navigation in stage 1. |
 
-## Первый PR после согласования плана
+## First PR after plan approval
 
-Предлагаемое изменение — `baseline-task-lifecycle`. Берём обычную задачу в существующем
-списке. Её можно создать и изменить через MCP, проверить в Tasks, завершить и открыть снова.
-Список, права и цель здесь служат условиями сценария. Полные правила корзины, повторений,
-отчётов и навигации остаются в своих разделах.
+The proposed change is `baseline-task-lifecycle`. Start with an ordinary task in an existing
+list. Create and edit it through MCP, inspect it in Tasks, complete it and reopen it.
+The list, permissions and goal serve as scenario preconditions. The full rules for Trash,
+recurrence, reporting and navigation belong in their own sections.
 
-| Сценарий для сверки с автором | Где искать подтверждение |
+| Scenario to review with the author | Where to find evidence |
 |---|---|
-| Создать задачу в доступном списке, найти её в выдаче и открыть карточку. Проверить пустое название и недоступный список. | [Сервис задач](../../OwnPlanner.Application/Tasks/TaskItemService.cs), [тесты модели](../../OwnPlanner.Domain.Tests/Tasks/TaskItemTests.cs), [Planner](../planner-workspace.md) |
-| Изменить только название. Затем явно снять срок и проверить дату фокуса, важность, цель и цвет. Сравнить отсутствие поля, явное снятие и неверную дату. | [Тесты MCP](../../OwnPlanner.Mcp.Tools.Tests/TaskItemToolsTests.cs), [правила сроков](../ai-integration.md#clearing-task-deadlines), `TASK-COLOR-03` |
-| Дважды завершить задачу, повторно открыть и завершить снова. Проверить дату выполнения и существующее правило снимка. | `Complete_Then_Reopen_Idempotent`, `TASK-COLOR-09`, [тесты хранения](../../OwnPlanner.Infrastructure.Tests/Tasks/TaskColorOperationTests.cs) |
-| Попытаться прочитать или изменить чужую задачу. Проверить отсутствие утечки и отсутствие изменений у владельца. | [Изоляция в браузере](../../OwnPlanner.E2E.Tests/TenantIsolationE2eTests.cs), [MCP по HTTP и stdio](../../OwnPlanner.E2E.Tests/McpTransportE2eTests.cs) |
+| Create a task in an accessible list, find it in the results and open its card. Check an empty title and an inaccessible list. | [Task service](../../OwnPlanner.Application/Tasks/TaskItemService.cs), [model tests](../../OwnPlanner.Domain.Tests/Tasks/TaskItemTests.cs), [Planner](../planner-workspace.md) |
+| Change only the title. Then explicitly clear the deadline and check the focus date, importance, goal and color. Compare an omitted field, an explicit clear and an invalid date. | [MCP tests](../../OwnPlanner.Mcp.Tools.Tests/TaskItemToolsTests.cs), [deadline rules](../ai-integration.md#clearing-task-deadlines), `TASK-COLOR-03` |
+| Complete a task twice, reopen it and complete it again. Check the completion timestamp and the existing snapshot rule. | `Complete_Then_Reopen_Idempotent`, `TASK-COLOR-09`, [persistence tests](../../OwnPlanner.Infrastructure.Tests/Tasks/TaskColorOperationTests.cs) |
+| Try to read or change another user's task. Verify that no information leaks and the owner's data stays unchanged. | [Browser isolation](../../OwnPlanner.E2E.Tests/TenantIsolationE2eTests.cs), [MCP over HTTP and stdio](../../OwnPlanner.E2E.Tests/McpTransportE2eTests.cs) |
 
-Пример для обсуждения с автором — `TASK-LIFE-01` «Повторное завершение обычной задачи».
-Если задача уже выполнена в момент T1 и пользователь повторяет команду в T2, при чтении
-задачи время выполнения остаётся T1. Для того же действия сохранность цвета и связи с целью
-проверяем по `TASK-COLOR-09`. Так одно действие может подтверждать два независимых требования.
+One example for discussion with the author is `TASK-LIFE-01`, “Repeated completion of an
+ordinary task.” If the task was completed at T1 and the user repeats the command at T2,
+reading the task still returns T1 as the completion time. For the same action, verify
+preservation of the color and goal link under `TASK-COLOR-09`. One action can provide
+evidence for two independent requirements.
 
-Результат первого PR — согласованный `openspec/specs/task-lifecycle/spec.md`, ссылки из кода и тестов,
-проверенные строки матрицы, архив изменения и перечень открытых расхождений.
-По результатам уточняем размер следующих PR.
+The first PR delivers the agreed `openspec/specs/task-lifecycle/spec.md`, links from code
+and tests, verified matrix entries, the archived change and a list of open discrepancies.
+Use the results to adjust the size of subsequent PRs.
 
-## Как проводить каждый PR
+## Workflow for each PR
 
-1. **Зафиксировать срез.** Записать SHA актуального `master` и ссылку на его артефакт
-   `api-contracts`. Выбрать пользовательскую операцию, каналы, соседние требования и
-   известные ограничения. Начать с `openspec-explore` и проверить изменения в работе.
-2. **Восстановить поведение.** Пройти путь пользователя на изолированных данных.
-   Сверить код и тесты с руководствами и ADR. Проверить успешный путь, пустой результат,
-   отказ, границы, повтор команды и другого пользователя, где это применимо.
-   Для AI фиксировать доступные действия, входные данные и проверяемые эффекты.
-   Различать гарантии, проверенные со сценарным адаптером, и наблюдения за ответами живой модели.
-3. **Разобрать расхождения.** В материалах изменения указать наблюдение, воспроизведение,
-   источник и решение автора. Если теста нет, добавить проверку текущего поведения.
-   Спорную особенность вынести на обсуждение. Подтверждённый дефект или желаемое
-   улучшение вести отдельно, без закрепления ошибки как обязательного правила.
-4. **Согласовать текст.** Через `openspec-propose` подготовить цель раздела, стабильные ID,
-   требования и сценарии с наблюдаемым результатом. Для существующего раздела описать
-   только дополнения или уточнения. Согласовать с автором до изменений кода.
-5. **Связать и проверить.** Добавить [ссылки на ID](../openspec.md#requirement-traceability)
-   только там, где правило действительно реализовано. Проверить комментарии и тесты,
-   сравнить контракты до и после. Сохранить имена, схемы, права и смысл описаний MCP,
-   которые видит модель. Выполнить целевые тесты и `openspec-verify-change`.
-6. **Опубликовать.** Выполнить `openspec validate --all --strict` до и после синхронизации
-   и архивирования в том же PR. После синхронизации запустить `./scripts/verify.sh --all`
-   и сверить четыре JSON. Матрица читает только действующие спецификации. До синхронизации
-   новые ID могут попадать в `unresolved`. Обновить ссылки из руководств и индекса.
+1. **Record the baseline.** Record the current `master` SHA and a link to its
+   `api-contracts` artifact. Select the user operation, channels, related requirements
+   and known limitations. Start with `openspec-explore` and check work in progress.
+2. **Reconstruct behavior.** Follow the user journey with isolated data. Compare code
+   and tests with guides and ADRs. Check success, empty results, rejection, boundaries,
+   retries and another user's access where applicable. For AI, document available
+   actions, inputs and verifiable effects. Distinguish guarantees tested with a scripted
+   adapter from observations of live model responses.
+3. **Resolve discrepancies.** Record the observation, reproduction steps, source and
+   author's decision in the change. Where coverage is missing, add a test of current
+   behavior. Raise questionable behavior for discussion. Track confirmed defects and
+   desired improvements separately. Keep errors out of normative requirements.
+4. **Agree on the wording.** Use `openspec-propose` to prepare the capability's purpose,
+   stable IDs, requirements and scenarios with observable outcomes. For an existing
+   capability, describe only additions or clarifications. Obtain the author's approval
+   before changing code.
+5. **Link and verify.** Add [ID references](../openspec.md#requirement-traceability)
+   only where the rule is implemented. Check comments and tests and compare contracts
+   before and after the change. Preserve names, schemas, permissions and the meaning
+   of MCP descriptions visible to the model. Run focused tests and `openspec-verify-change`.
+6. **Publish.** Run `openspec validate --all --strict` before and after syncing and
+   archiving in the same PR. After syncing, run `./scripts/verify.sh --all` and
+   compare all four JSON files. The matrix reads only current specifications. Before
+   syncing, new IDs may appear in `unresolved`. Update guide and index links.
 
-В материалах проверки каждого изменения вести короткую таблицу. Для каждой строки указать
-ID требования, сценарий, применимые каналы, тест или шаги ручной проверки, результат и ссылку
-на открытый вопрос при наличии. Сохранять её вместе с изменением, как в
-[проверке цветов задач](../../openspec/changes/archive/2026-12-26-add-task-colors/verification.md).
+Keep a short table in each change's verification materials. Include the requirement ID,
+scenario, applicable channels, test or manual steps, result and a link to any open
+question in each row. Store it with the change, following the
+[task color verification example](../../openspec/changes/archive/2026-12-26-add-task-colors/verification.md).
 
-### Когда этап завершён
+### When a stage is complete
 
-- У каждого согласованного требования есть сценарий, подтверждение и ссылка на проверку.
-  Для ручного воспроизведения указаны условия и результат. В матрице различаем отсутствие
-  применимого канала и пропущенную разметку по объяснению в материалах проверки.
-- Для всех относящихся к этапу экранов, операций и инструментов указаны ID либо обоснована
-  причина исключения. Проверены `unassigned` и `unresolved`, включая изменения с момента
-  исходного среза. Нет необъяснённых ссылок и новых требований в обход согласования.
-- В итогах PR указаны раздел, существенные сценарии, доказательства, исключения и
-  отложенные вопросы. При завершении программы повторно сравниваем с актуальным
-  `master` весь перечень, включая фоновые процессы и каналы без экрана.
+- Each approved requirement has a scenario, evidence and a link to its verification.
+  Manual checks include conditions and outcomes. Verification notes explain whether
+  a missing matrix link reflects an inapplicable channel or a missing annotation.
+- Every screen, operation and tool in scope has IDs or a reason for exclusion.
+  Review `unassigned` and `unresolved`, including changes since the baseline.
+  Resolve unexplained references and ensure every new requirement has approval.
+- The PR summary identifies the capability, key scenarios, evidence, exclusions and
+  deferred questions. At the end of the program, compare the entire inventory with
+  the latest `master` again, including background processes and channels without screens.
 
-## Опорные материалы
+## Reference materials
 
-- [Архитектура](../architecture-layers.md), [данные пользователей](../database-schema.md),
-  [ADR](../README.md#architecture-decision-records) и [проверки](../testing.md).
-- [Календарь](../user-calendar.md), [повторения](../recurring-tasks.md) и
-  [готовая карта проверок повторений](../recurring-tasks-verification.md).
-- [Чат и права](../ai-integration.md), [General](../general-attention.md),
-  [Day Work](../day-work.md), [Weekly Review](../weekly-review.md) и [Telegram](../telegram-integration.md).
+- [Architecture](../architecture-layers.md), [user data](../database-schema.md),
+  [ADRs](../README.md#architecture-decision-records) and [testing](../testing.md).
+- [Calendar](../user-calendar.md), [recurrence](../recurring-tasks.md) and
+  [the existing recurrence verification map](../recurring-tasks-verification.md).
+- [Chat and permissions](../ai-integration.md), [General](../general-attention.md),
+  [Day Work](../day-work.md), [Weekly Review](../weekly-review.md) and [Telegram](../telegram-integration.md).

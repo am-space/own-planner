@@ -2,196 +2,196 @@
 
 ## Purpose
 
-Пользователь отмечает, какие задачи помогают продвинуться к цели или сохранить достигнутое. Для каждого выполнения можно узнать, какой цвет и какую привязку к цели зафиксировали при его регистрации.
+Users can mark tasks that move them toward a goal or help them maintain what they have achieved. For each completion, they can see the color and goal link recorded at the time.
 
 ## Requirements
 
-### Requirement: TASK-COLOR-01 Четыре состояния и быстрая запись
+### Requirement: TASK-COLOR-01 Four states and quick capture
 
-Каждая задача должна (SHALL) иметь одно из четырёх состояний. «Не определено» означает отложенное решение, «Зелёная» — продвижение, «Красная» — сохранение достигнутого, «Без классификации» — осознанный отказ. Пользователь выбирает состояние независимо от наличия цели.
+Each task SHALL have one of four states. Undecided defers the decision, Green indicates progress, Red indicates maintenance, and Not classified records an explicit choice to leave the task unclassified. Users can choose any state with or without a linked goal.
 
-#### Scenario: Задачи до обновления
-- **GIVEN** у пользователя до обновления были открытая и завершённая задачи и повторяющаяся серия
-- **WHEN** пользователь просматривает их после обновления
-- **THEN** текущее состояние всех трёх — «Не определено», а связи с целями, статусы и даты сохранены
+#### Scenario: Tasks that predate the upgrade
+- **GIVEN** the user had an open task, a completed task and a recurring series before the upgrade
+- **WHEN** the user views them after the upgrade
+- **THEN** all three are currently Undecided and retain their goal links, statuses and dates
 
-#### Scenario: Запись без выбора
-- **WHEN** пользователь быстро записывает «Продлить домен» без указания цвета
-- **THEN** задача сохраняется в состоянии «Не определено» без вопроса о цвете и без классификации по названию
+#### Scenario: Capture without a choice
+- **WHEN** the user quickly captures “Renew the domain” without specifying a color
+- **THEN** the system saves the task as Undecided without asking about color or inferring a classification from the title
 
-#### Scenario: Отказ и возврат к выбору
-- **WHEN** пользователь явно выбирает «Без классификации» для задачи без цели и снова открывает её карточку
-- **THEN** виден именно этот выбор
-- **WHEN** пользователь выбирает «Не определено»
-- **THEN** отказ снят, задача остаётся без цели
+#### Scenario: Opting out and reconsidering
+- **WHEN** the user explicitly selects Not classified for a task with no goal and opens its card again
+- **THEN** the card shows Not classified
+- **WHEN** the user selects Undecided
+- **THEN** the opt-out is cleared and the task still has no goal
 
-### Requirement: TASK-COLOR-02 Явный выбор через чат и MCP
+### Requirement: TASK-COLOR-02 Explicit choices through chat and MCP
 
-Система должна (SHALL) принимать явный выбор при создании и изменении задачи через MCP и чат с соответствующими правами. Инструменты чтения задач должны возвращать текущую классификацию. Предложение или обсуждение варианта само по себе не разрешает запись.
+The system SHALL accept an explicit choice when creating or editing a task through MCP or a chat mode with the appropriate permissions. Task read tools SHALL return the current classification. A suggestion or discussion alone does not authorize a write.
 
-#### Scenario: Задание цвета без цели
-- **WHEN** пользователь просит в чате с правами редактирования создать зелёную задачу «Провести интервью» без цели
-- **THEN** в Tasks и в ответах MCP для списка и отдельной задачи она зелёная и не связана с целью
+#### Scenario: Assigning a color without a goal
+- **WHEN** the user asks a chat mode with edit permissions to create a green task called “Conduct an interview” without a goal
+- **THEN** Tasks and both the MCP list and detail responses show a green task with no linked goal
 
-#### Scenario: Явное изменение
-- **GIVEN** у пользователя есть зелёная задача, связанная с целью
-- **WHEN** через MCP пользователь последовательно выбирает «Красная», «Без классификации» и «Не определено»
-- **THEN** после каждого запроса чат и Tasks при новом чтении показывают последний выбор и прежнюю цель
+#### Scenario: Explicit changes
+- **GIVEN** the user has a green task linked to a goal
+- **WHEN** the user selects Red, Not classified and Undecided in sequence through MCP
+- **THEN** after each request, fresh reads in chat and Tasks show the latest choice and the original goal
 
-#### Scenario: Обсуждение без команды
-- **WHEN** пользователь спрашивает, стоит ли считать «Продлить домен» красной задачей
-- **THEN** обсуждение не меняет цвет задачи
+#### Scenario: Discussion without a command
+- **WHEN** the user asks whether “Renew the domain” should be a red task
+- **THEN** the discussion leaves the task color unchanged
 
-#### Scenario: Создание через делегированное планирование
-- **WHEN** в Global Planning пользователь просит создать зелёную задачу «Провести интервью» в выбранном списке
-- **THEN** задача создана зелёной
-- **WHEN** пользователь просит разбить работу на задачи и не упоминает цвет
-- **THEN** все созданные задачи находятся в состоянии «Не определено», цвет существующих задач сохранён
+#### Scenario: Creation through delegated planning
+- **WHEN** the user asks Global Planning to create a green task called “Conduct an interview” in the selected list
+- **THEN** the new task is green
+- **WHEN** the user asks to break work into tasks without mentioning color
+- **THEN** all newly created tasks are Undecided and existing tasks retain their colors
 
-### Requirement: TASK-COLOR-03 Независимость цвета от других полей
+### Requirement: TASK-COLOR-03 Color is independent of other fields
 
-Изменение цвета должно (SHALL) сохранять остальные пользовательские поля. Запрос без выбора нового состояния должен сохранять прежний цвет, включая явный отказ. Цвет списка и важность задачи независимы от классификации. Выбор цвета сохраняет дату обновления и место задачи в выдаче с прежними фильтрами, если задача им по-прежнему соответствует.
+Changing the color SHALL preserve all other user fields. A request that omits a new state SHALL preserve the previous color, including an explicit opt-out. List color and task importance are independent of classification. Choosing a color preserves the task's update timestamp and its position in the results under the same filters if it still matches them.
 
-#### Scenario: Редактирование старым клиентом
-- **GIVEN** у зелёной задачи есть цель, дедлайн и дата фокуса
-- **WHEN** клиент без поддержки цветов меняет название, важность, дедлайн, фокус, список и привязку к цели
-- **THEN** изменения применены, задача остаётся зелёной
+#### Scenario: Editing with an older client
+- **GIVEN** a green task has a goal, a deadline and a focus date
+- **WHEN** a client without color support changes the title, importance, deadline, focus date, list and goal link
+- **THEN** the changes take effect and the task stays green
 
-#### Scenario: Явный сброс цвета
-- **WHEN** у важной красной задачи пользователь выбирает «Не определено»
-- **THEN** название, описание, список, цель, важность, дедлайн, фокус и статус сохранены
+#### Scenario: Explicitly resetting a color
+- **WHEN** the user selects Undecided for an important red task
+- **THEN** the title, description, list, goal, importance, deadline, focus date and status remain unchanged
 
-#### Scenario: Порядок при последовательной классификации
-- **GIVEN** в выдаче «Все» три задачи без даты фокуса
-- **WHEN** пользователь меняет цвет последней из них и обновляет страницу
-- **THEN** порядок трёх задач и дата обновления изменённой задачи прежние
+#### Scenario: Ordering while classifying tasks in sequence
+- **GIVEN** the All results include three tasks without focus dates
+- **WHEN** the user changes the color of the last one and reloads the page
+- **THEN** the three tasks retain their order and the edited task retains its update timestamp
 
-#### Scenario: Перекраска при открытом Weekly Review
-- **GIVEN** в открытом Weekly Review показана обычная задача
-- **WHEN** пользователь меняет её цвет в Tasks и затем завершает задачу из этого обзора без обновления
-- **THEN** завершение принято, в снимке новый цвет
+#### Scenario: Changing color while Weekly Review is open
+- **GIVEN** an open Weekly Review shows an ordinary task
+- **WHEN** the user changes its color in Tasks and then completes it from that review without refreshing
+- **THEN** the system accepts the completion and records the new color in the snapshot
 
-#### Scenario: Задача в архивном списке
-- **GIVEN** задача доступна для просмотра в архивном списке
-- **WHEN** пользователь выбирает для неё «Красная»
-- **THEN** цвет сохранён, список остаётся архивным, остальные поля прежние
+#### Scenario: Task in an archived list
+- **GIVEN** the user can view a task in an archived list
+- **WHEN** the user selects Red for that task
+- **THEN** the system saves the color, the list stays archived and all other fields remain unchanged
 
-#### Scenario: Восстановление
-- **WHEN** задачу в состоянии «Без классификации» перемещают в корзину и восстанавливают
-- **THEN** у неё сохраняется «Без классификации»
+#### Scenario: Restoration
+- **WHEN** a task marked Not classified moves to Trash and is restored
+- **THEN** it retains the Not classified state
 
-### Requirement: TASK-COLOR-04 Фильтрация задач по текущему состоянию
+### Requirement: TASK-COLOR-04 Filter tasks by current state
 
-Tasks должен (SHALL) предлагать «Все» и каждый из четырёх вариантов. Фильтр применяется совместно с целью, списком, контекстом, статусом, важностью и поиском. Итоговое число и страницы относятся к полному набору совпадений. Для завершённых задач используется текущий цвет.
+Tasks SHALL offer All and each of the four states. The filter works together with goal, list, context, status, importance and search. Totals and pagination cover the entire matching set. Completed tasks use their current color.
 
-#### Scenario: Совмещение фильтров
-- **GIVEN** среди открытых задач выбранной цели и списка 26 зелёных и одна красная, ещё одна зелёная задача завершена
-- **WHEN** пользователь выбирает открытые зелёные задачи с размером страницы 25
-- **THEN** всего найдено 26 задач, на первой странице 25, на второй одна, завершённая задача отсутствует
+#### Scenario: Combining filters
+- **GIVEN** the selected goal and list have 26 open green tasks, one open red task and one more green task that is complete
+- **WHEN** the user selects open green tasks with a page size of 25
+- **THEN** there are 26 matches, with 25 on the first page and one on the second, and the completed task is absent
 
-#### Scenario: Раздельные фильтры для двух состояний без цвета
-- **GIVEN** в списке только две задачи, одна без решения, вторая с явным отказом
-- **WHEN** пользователь выбирает по очереди «Не определено», «Без классификации», «Красная» и «Все»
-- **THEN** видны соответственно первая задача, вторая задача, пустая выдача с нулевым итогом и обе задачи
+#### Scenario: Separate filters for the two states without a color
+- **GIVEN** the list contains only two tasks, the first awaiting a decision and the second explicitly excluded from classification
+- **WHEN** the user selects Undecided, Not classified, Red and All in sequence
+- **THEN** the results show the first task, the second task, an empty result with a total of zero, and both tasks, respectively
 
-### Requirement: TASK-COLOR-07 Ручной выбор в Tasks
+### Requirement: TASK-COLOR-07 Manual selection in Tasks
 
-Пользователь должен (SHALL) иметь возможность открыть меню из индикатора в строке и карточке задачи, выбрать любое из четырёх состояний и сразу сохранить его. Состояние различимо без распознавания цвета. В английском интерфейсе состояния называются Undecided, Green, Red и Not classified. Управление доступно мышью, касанием и с клавиатуры.
+Users SHALL be able to open a menu from the indicator in a task row or card, select any of the four states and save it immediately. Users can distinguish states without relying on color. The English labels are Undecided, Green, Red and Not classified. The control supports mouse, touch and keyboard input.
 
-#### Scenario: Изменение из строки и карточки
-- **WHEN** пользователь открывает меню в строке, выбирает «Зелёная» и открывает карточку
-- **THEN** в обоих местах доступно название Green
-- **WHEN** пользователь с клавиатуры выбирает в карточке «Красная» и обновляет страницу
-- **THEN** в обоих местах виден сохранённый красный цвет
+#### Scenario: Changing the selection from the row and card
+- **WHEN** the user opens the row menu, selects Green and opens the card
+- **THEN** the Green label is accessible in both places
+- **WHEN** the user selects Red in the card using the keyboard and reloads the page
+- **THEN** both places show the saved red color
 
-#### Scenario: Задача перестала соответствовать фильтру
-- **GIVEN** в фильтре «Не определено» видна одна задача
-- **WHEN** пользователь меняет её цвет на зелёный
-- **THEN** выдача становится пустой, итог равен нулю, та же задача находится в зелёной группе
+#### Scenario: A task no longer matches the filter
+- **GIVEN** the Undecided filter shows one task
+- **WHEN** the user changes its color to green
+- **THEN** the results are empty, the total is zero and the same task appears in the green group
 
-#### Scenario: Отмена и ошибка
-- **WHEN** пользователь закрывает меню без выбора
-- **THEN** состояние сохраняется без отправки изменения
-- **WHEN** сервер отклоняет следующую попытку записи
-- **THEN** интерфейс сообщает об ошибке и не показывает отвергнутый выбор как сохранённый
+#### Scenario: Cancellation and failure
+- **WHEN** the user closes the menu without choosing a state
+- **THEN** the state stays the same and the client sends no update
+- **WHEN** the server rejects the next write attempt
+- **THEN** the interface reports an error and does not present the rejected choice as saved
 
-### Requirement: TASK-COLOR-08 Цвет повторяющейся серии
+### Requirement: TASK-COLOR-08 Color of a recurring series
 
-Все повторения одной серии должны (SHALL) использовать единое текущее состояние. При изменении расписания или возобновлении новая серия наследует состояние предшественницы. Дальнейшее редактирование каждой серии независимо.
+All occurrences in a series SHALL share one current state. When a schedule changes or a series resumes, the successor inherits its predecessor's state. Subsequent edits to either series are independent.
 
-#### Scenario: Текущий цвет серии
-- **WHEN** пользователь выбирает зелёный для еженедельной серии с тремя предстоящими повторениями
-- **THEN** фильтр Tasks возвращает одну зелёную серию, отдельного выбора текущего цвета для каждой даты нет
+#### Scenario: Current series color
+- **WHEN** the user selects Green for a weekly series with three upcoming occurrences
+- **THEN** the Tasks filter returns one green series and there is no separate current color selection for each date
 
-#### Scenario: Смена расписания и возобновление
-- **GIVEN** для серии выбран явный отказ от классификации
-- **WHEN** пользователь меняет расписание с созданием следующей серии или возобновляет завершённую серию
-- **THEN** следующая серия также имеет состояние «Без классификации»
-- **WHEN** пользователь меняет цвет следующей серии на красный
-- **THEN** предшественница сохраняет явный отказ
+#### Scenario: Schedule changes and resumption
+- **GIVEN** the user explicitly opted out of classifying a series
+- **WHEN** the user changes its schedule by creating a successor or resumes an ended series
+- **THEN** the successor is also Not classified
+- **WHEN** the user changes the successor's color to red
+- **THEN** the predecessor retains the explicit opt-out
 
-### Requirement: TASK-COLOR-09 Снимок выполнения обычной задачи
+### Requirement: TASK-COLOR-09 Completion snapshot for an ordinary task
 
-При первом переходе обычной задачи в завершённое состояние система должна (SHALL) вместе со временем выполнения фиксировать текущее состояние классификации и идентификатор цели либо отсутствие цели. Снимок доступен при чтении выполненной задачи через HTTP, MCP и чат. В V1.1 карточка Tasks показывает только текущие значения. Повтор команды и изменения текущих полей его сохраняют.
+When an ordinary task first transitions to completed, the system SHALL record its current classification and goal ID or absence of a goal alongside the completion time. The snapshot is available when reading the completed task through HTTP, MCP and chat. In V1.1 the Tasks card shows only current values. Retrying the command or editing current fields preserves the snapshot.
 
-#### Scenario: Перекраска и смена цели после выполнения
-- **GIVEN** пользователь завершил зелёную задачу цели A
-- **WHEN** он меняет её на красную, переносит к цели B и повторяет команду завершения
-- **THEN** при чтении задачи текущие значения — красная и B, а значения при выполнении — зелёная и A с исходным временем
-- **AND** в Tasks задача находится по красному фильтру
+#### Scenario: Changing color and goal after completion
+- **GIVEN** the user completed a green task linked to goal A
+- **WHEN** the user changes it to red, moves it to goal B and repeats the completion command
+- **THEN** reading the task shows Red and B as current values and Green and A at completion with the original timestamp
+- **AND** the task matches the Red filter in Tasks
 
-#### Scenario: Выполнение без цели
-- **WHEN** пользователь завершает задачу без цели в состоянии «Не определено» или «Без классификации», затем привязывает её к цели
-- **THEN** при выполнении явно зафиксированы исходное состояние и отсутствие цели
+#### Scenario: Completion without a goal
+- **WHEN** the user completes an Undecided or Not classified task without a goal and then links it to a goal
+- **THEN** the completion snapshot explicitly records the original state and the absence of a goal
 
-#### Scenario: Повторное открытие
-- **GIVEN** в понедельник пользователь завершил зелёную задачу цели A
-- **WHEN** во вторник он снова открывает задачу
-- **THEN** время и снимок выполнения отсутствуют, текущие поля задачи сохранены
-- **WHEN** в пятницу пользователь завершает её как красную с целью B
-- **THEN** остаётся только пятничное выполнение с красным цветом и целью B
+#### Scenario: Reopening
+- **GIVEN** the user completed a green task linked to goal A on Monday
+- **WHEN** the user reopens the task on Tuesday
+- **THEN** the completion time and snapshot are absent and the task retains its current fields
+- **WHEN** the user completes it on Friday as a red task linked to goal B
+- **THEN** only Friday's completion remains, with Red and goal B
 
-### Requirement: TASK-COLOR-10 Снимок отдельного повторения
+### Requirement: TASK-COLOR-10 Snapshot for an individual occurrence
 
-Система должна (SHALL) фиксировать цвет и цель исходной серии отдельно для каждого выполненного повторения по серии и исходной дате. Правило действует также в Weekly Review. Повторная команда сохраняет исходный результат. Пропуск, отмена и административное закрытие серии снимка выполнения не создают.
+The system SHALL record the source series' color and goal separately for each completed occurrence, identified by series and original date. This rule also applies in Weekly Review. Retrying the command preserves the original result. Skipping or cancelling an occurrence or administratively closing a series creates no completion snapshot.
 
-#### Scenario: Два выполнения с разными цветами
-- **GIVEN** первое повторение завершено через MCP с зелёным цветом и целью A
-- **WHEN** пользователь меняет серию на красную с целью B и завершает второе повторение в Weekly Review
-- **THEN** при чтении первого выполнения видны зелёный и A, второго — красный и B
-- **AND** повторная команда завершения первого повторения сохраняет его время, цвет и цель
+#### Scenario: Two completions with different colors
+- **GIVEN** the first occurrence was completed through MCP with Green and goal A
+- **WHEN** the user changes the series to Red and goal B and completes the second occurrence in Weekly Review
+- **THEN** the first completion shows Green and A and the second shows Red and B
+- **AND** repeating the completion command for the first occurrence preserves its time, color and goal
 
-#### Scenario: Исправление пропуска
-- **GIVEN** для ранее пропущенной даты ещё нет снимка выполнения
-- **WHEN** пользователь регистрирует фактическое выполнение с разрешённым временем в прошлом
-- **THEN** сохраняются указанное время, исходная дата повторения и состояние исходной серии при регистрации выполнения
+#### Scenario: Correcting a skipped occurrence
+- **GIVEN** a previously skipped date has no completion snapshot yet
+- **WHEN** the user records an actual completion with a permitted time in the past
+- **THEN** the system saves the specified time, the original occurrence date and the state of the source series at the time of recording
 
-#### Scenario: Завершение серии
-- **WHEN** пользователь закрывает серию с одним выполненным, одним отменённым и одним пропущенным повторением
-- **THEN** доступен ровно один снимок выполнения, у самой серии и двух невыполненных повторений снимков нет
+#### Scenario: Ending a series
+- **WHEN** the user closes a series with one completed, one cancelled and one skipped occurrence
+- **THEN** exactly one completion snapshot is available and neither the series itself nor the two uncompleted occurrences have snapshots
 
-### Requirement: TASK-COLOR-11 Отсутствие исторических данных
+### Requirement: TASK-COLOR-11 Missing historical data
 
-Система должна (SHALL) отличать выполнение до появления снимков от зафиксированного состояния «Не определено» и от выполнения без цели. Исторические значения старых выполнений нельзя восстанавливать по текущим полям.
+The system SHALL distinguish a completion that predates snapshots from a recorded Undecided state and from a completion without a goal. The system SHALL NOT infer historical values for older completions from current fields.
 
-#### Scenario: Обновление с существующей историей
-- **GIVEN** до обновления были выполнены обычная задача и отдельное повторение
-- **WHEN** после обновления пользователь меняет их текущий цвет и цель
-- **THEN** старые времена выполнения сохранены, данные снимков обозначены как отсутствующие, текущие значения не подставлены
+#### Scenario: Upgrading with existing history
+- **GIVEN** an ordinary task and an individual occurrence were completed before the upgrade
+- **WHEN** the user changes their current colors and goals after the upgrade
+- **THEN** the original completion times remain intact, the snapshot data is marked as missing and current values are never substituted
 
-### Requirement: TASK-COLOR-12 Безопасность и совместимость операций
+### Requirement: TASK-COLOR-12 Security and compatibility
 
-Система должна (SHALL) проверять выбранное состояние и права на конкретную задачу. Запросы со старыми параметрами сохраняют прежнее поведение. Ошибочные запросы не должны частично изменять данные или раскрывать чужие задачи.
+The system SHALL validate the selected state and the user's permissions for the specific task. Requests with legacy parameters retain their previous behavior. Invalid requests SHALL NOT partially modify data or disclose another user's tasks.
 
-#### Scenario: Недопустимое значение
-- **WHEN** клиент пытается записать цвет «Синий» через HTTP или MCP либо использовать его в фильтре Tasks
-- **THEN** HTTP возвращает 400, MCP возвращает ошибку, состояние и история остаются прежними
+#### Scenario: Invalid value
+- **WHEN** a client tries to save Blue through HTTP or MCP or use it in the Tasks filter
+- **THEN** HTTP returns 400, MCP returns an error and the state and history remain unchanged
 
-#### Scenario: Изоляция пользователей
-- **GIVEN** задача и факт повторения принадлежат пользователю A
-- **WHEN** пользователь B передаёт их идентификаторы для чтения снимка или изменения цвета
-- **THEN** ответ совпадает с ответом для отсутствующей записи, значения A не раскрыты и не меняются
+#### Scenario: User isolation
+- **GIVEN** a task and an occurrence fact belong to user A
+- **WHEN** user B supplies their identifiers to read a snapshot or change a color
+- **THEN** the response matches the response for a missing record and user A's values remain private and unchanged
 
-#### Scenario: Задача в корзине
-- **WHEN** пользователь пытается изменить текущий цвет задачи из корзины
-- **THEN** операция отвергнута, при восстановлении сохранены исходное состояние и имеющийся снимок
+#### Scenario: Task in Trash
+- **WHEN** the user tries to change the current color of a task in Trash
+- **THEN** the system rejects the operation and restoring the task preserves the original state and any existing snapshot

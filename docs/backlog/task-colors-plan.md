@@ -1,53 +1,53 @@
-# V1.2. Классификация при планировании дня и недели
+# V1.2. Task classification during daily and weekly planning
 
 **Status:** Backlog
 
-[Действующая спецификация V1.1](../../openspec/specs/task-colors/spec.md) описывает ручной выбор и снимки выполнения. Здесь остаётся планирование. [V1.3](task-color-analytics-plan.md) описывает аналитику, [V2](goal-types-plan.md) — типы целей.
+The [current V1.1 specification](../../openspec/specs/task-colors/spec.md) covers manual selection and completion snapshots. This plan covers suggestions during daily and weekly planning. [V1.3](task-color-analytics-plan.md) covers analytics and [V2](goal-types-plan.md) covers goal types.
 
-## Пользовательский сценарий
+## User scenario
 
-Пользователь просит спланировать день. Ассистент сначала составляет план, затем предлагает классифицировать задачи, для которых ещё не принято решение. По идее [Максима Дорофеева](https://club.mnogosdelal.ru/post/1472/) смысл действия зависит от цели человека. Интервью с клиентом может приближать запуск сервиса, а продление домена сохраняет работоспособность. Ассистент кратко объясняет каждое предложение и оставляет решение пользователю.
+The user asks to plan the day. The assistant prepares the plan first, then suggests classifications for tasks that still need a decision. Following [Maxim Dorofeev's approach](https://club.mnogosdelal.ru/post/1472/), the purpose of an action depends on the person's goal. Interviewing a customer may move a service closer to launch, while renewing its domain keeps it running. The assistant briefly explains each suggestion and leaves the decision to the user.
 
-## Предложения AI
+## AI suggestions
 
-1. В Day Work учитывать открытые задачи рассматриваемого дня, в Week Planning — выбранной недели. Использовать текущие критерии календаря и доступности. Предлагать варианты по своей инициативе при планировании. Быстрая запись, открытие чата и посторонний запрос не запускают разбор.
-2. Отбирать только «Не определено». Учитывать название, описание, привязку к цели, её смысл и метрику. Без цели классификация тоже возможна. При нехватке контекста оставить задачу неопределённой. Срок и важность сами по себе не определяют цвет.
-3. Показать одну компактную группу предложений. Пользователь может принять всё, выбрать часть, исправить варианты, отказаться от классификации конкретной задачи или отложить разбор. Общая команда «Применить» относится только к последней однозначной группе. Не менять данные по предположению, молчанию или ответу «Потом».
-4. По подтверждению менять только текущую классификацию выбранных задач в рамках прав режима. Для серии указывать, что выбор действует на всю серию. Перед записью перепроверить актуальность. Пропущенные, изменённые или недоступные задачи перечислить отдельно, без перезаписи чужого выбора. Не менять дату фокуса, срок и цель без отдельной просьбы.
-5. Если предложений нет, не добавлять вопрос. Разбор не блокирует основное планирование. При явном запросе пользователь может вернуться к отложенным вариантам.
+1. In Day Work, consider open tasks for the day under discussion. In Week Planning, consider open tasks for the selected week. Use the existing calendar and access rules. Offer suggestions proactively during planning. Quick capture, opening a chat or making an unrelated request does not trigger a review.
+2. Consider only Undecided tasks. Use the title, description, goal link and the goal's purpose and metric. Tasks without a goal can also be classified. Leave a task Undecided when context is insufficient. Neither a deadline nor importance alone determines the color.
+3. Show one compact group of suggestions. The user can accept all, select a subset, correct suggestions, opt out of classifying a specific task or defer the review. A general “Apply” command applies only to the most recent unambiguous group. Never change data based on an assumption, silence or a reply of “Later.”
+4. On confirmation, change only the current classification of the selected tasks within the mode's permissions. For a series, explain that the choice applies to the whole series. Recheck that each task is still current before writing. List skipped, changed or inaccessible tasks separately and preserve any intervening choices. Leave focus date, deadline and goal unchanged unless requested separately.
+5. Omit the question when there are no suggestions. Keep planning available throughout the review. Users can explicitly ask to revisit deferred suggestions.
 
-## Память диалога
+## Conversation memory
 
-- Запоминать уже предложенные задачи и ожидающие решения варианты только в текущем диалоге. Идентификатор серии объединяет её повторения. Не повторять автоматическое предложение для той же задачи после «Потом», игнорирования или повторного запроса плана. Новые задачи можно предложить.
-- Прямой запрос позволяет повторить разбор. Новый диалог или смена режима сбрасывает память предложений. Отдельных записей в базе данных, суточных лимитов и общего ограничения между режимами нет.
-- Явное «Не классифицируй эту задачу» сохраняет состояние «Без классификации». Даже после сброса диалога ассистент не предлагает её автоматически. Вернуть задачу в разбор можно вручную, выбрав «Не определено».
-- Для предложений в Reflection действуют те же правила памяти с отдельным учётом каждого выполнения по [V1.3](task-color-analytics-plan.md).
+- Remember tasks already suggested and choices awaiting a decision only within the current conversation. Use the series ID to group occurrences. After “Later,” an ignored suggestion or a repeated request for the plan, do not automatically suggest the same task again. New tasks remain eligible.
+- An explicit request allows another review. Starting a new conversation or switching modes resets suggestion memory. There are no separate database records, daily limits or shared limits across modes.
+- An explicit “Don't classify this task” saves Not classified. The assistant stops suggesting that task, even after the conversation resets. Users can bring it back into review by manually selecting Undecided.
+- Suggestions in Reflection follow the same memory rules, tracking each completion separately as described in [V1.3](task-color-analytics-plan.md).
 
-## Анализ целей
+## Goal analysis
 
-В V1 применять единые правила ко всем активным целям. Приостановленные, достигнутые и отменённые цели исключать из рекомендаций. Их доступные задачи сохраняют цвет и связь. По запросу показывать все активные цели без открытой зелёной задачи. Общий обзор целей доступен при планировании недели, в Day Work обсуждать относящиеся к дню действия.
+In V1, apply the same rules to all active goals. Exclude paused, achieved and cancelled goals from recommendations. Their accessible tasks retain their colors and links. On request, show all active goals without an open green task. Offer an overview of goals during weekly planning. In Day Work, discuss actions relevant to the day.
 
-| Что видно по цели | Что предложить |
+| Goal state | Suggested response |
 |---|---|
-| Открытых задач нет | Сформулировать следующий шаг с учётом описания, метрики и имеющихся задач |
-| Зелёных нет, решение по части задач отложено | Сначала предложить классификацию подходящих задач, соблюдая память диалога |
-| Среди классифицированных задач только красные | Сообщить, что отмеченные действия поддерживают результат, и предложить шаг к развитию |
-| Все задачи исключены из классификации | Не предлагать перекраску и не делать выводов о характере работы |
-| Зелёные есть, но ни одна не запланирована на период | Предложить выбрать существующую задачу и дату фокуса |
-| Зелёный шаг уже в плане | Показать его и не создавать дубликат |
+| No open tasks | Help formulate the next step using the description, metric and existing tasks |
+| No green tasks and some decisions deferred | First suggest classifications for eligible tasks, respecting conversation memory |
+| All classified tasks are red | Explain that the marked actions maintain the result and suggest a step toward further progress |
+| All tasks explicitly excluded from classification | Avoid suggesting color changes or drawing conclusions about the nature of the work |
+| Green tasks exist but none are scheduled for the period | Suggest choosing an existing task and a focus date |
+| A green step is already planned | Show it and avoid creating a duplicate |
 
-Отличать «нет открытых задач» от «нет открытых зелёных задач». Сохранить существующий признак отсутствия следующего шага. Дедлайн сам по себе не включает обычную задачу в фокус. Для серий при проверке плана учитывать ожидающие повторения соответствующего периода. Подсчёт открытых задач вести по доступным незавершённым задачам и сериям вне корзины и архивных списков. Исключить двойной учёт одной серии в числе открытых задач.
+Distinguish “no open tasks” from “no open green tasks.” Preserve the existing indicator for a missing next step. A deadline alone does not put an ordinary task in focus. For series, check pending occurrences in the relevant period when evaluating the plan. Count accessible, unfinished tasks and series outside Trash and archived lists. Count each open series once.
 
-В Weekly Review показывать цвет у незавершённых задач из предыдущих недель. По запросу выделять зелёные и предлагать, какие вернуть в фокус. Просмотр не меняет данные и правила отбора. Не вводить обязательную долю зелёных задач и не менять автоматически метрику или статус цели.
+In Weekly Review, show the colors of unfinished tasks from previous weeks. On request, highlight green tasks and suggest which ones to bring back into focus. Viewing the review leaves data and selection rules intact. Do not prescribe a share of green tasks or automatically change a goal's metric or status.
 
-## Сценарии приёмки
+## Acceptance scenarios
 
-| Дано и действие | Ожидаемый результат |
+| Given and action | Expected result |
 |---|---|
-| После быстрой записи пользователь просит составить план дня | При записи вопросов о цвете нет. В плане показано предложение с обоснованием |
-| Из трёх предложений пользователь принимает первое, исправляет второе и откладывает третье | Сохранены два решения. Третья задача остаётся неопределённой |
-| Пользователь повторяет запрос в том же диалоге, появилась новая задача | Автоматически предлагается только новая задача. По прямой просьбе доступна и отложенная |
-| После явного отказа для одной задачи и «Потом» для другой пользователь переключает режим | При следующем подходящем планировании можно предложить только отложенную задачу |
-| TASK-COLOR-06. Последнюю зелёную задачу завершили, остались две красные | Цель попадает в выборку без открытых зелёных шагов. Общий признак отсутствия открытых задач остаётся ложным. Повторное открытие возвращает зелёный шаг |
-| У зелёной задачи дедлайн в пятницу без фокуса | Шаг существует, но ещё не запланирован. После выбора даты в пределах недели повторного предложения запланировать его нет |
-| В Weekly Review видна перенесённая зелёная задача | Её можно выделить без изменения фокуса. Перенос выполняется только по явной просьбе |
+| After quick capture, the user asks for a daily plan | Capture asks no color questions. The plan includes a suggestion with a reason |
+| Of three suggestions, the user accepts the first, corrects the second and defers the third | Two decisions are saved. The third task remains Undecided |
+| The user repeats the request in the same conversation after a new task appears | Only the new task is suggested automatically. The deferred task is available on explicit request |
+| The user explicitly opts out for one task, says “Later” for another and switches modes | Only the deferred task is eligible at the next relevant planning session |
+| TASK-COLOR-06. The last green task is completed and two red tasks remain | The goal appears among those without open green steps. The general indicator for no open tasks stays false. Reopening the task restores the green step |
+| A green task has a Friday deadline and no focus date | The step exists but is still unscheduled. Once the user selects a date within the week, the assistant stops suggesting that they schedule it |
+| Weekly Review shows a green task carried over from a previous week | The task can be highlighted without changing focus. Moving it requires an explicit request |
