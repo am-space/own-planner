@@ -1,55 +1,55 @@
 # Tasks
 
-Две части по одному PR в `master`. Первая — разделы 2 и 3, вторая — разделы 4–6 и Workflow follow-up. Вторую начинать после слияния первой.
+Deliver two parts, each in its own PR to `master`. The first covers sections 2 and 3. The second covers sections 4–6 and Workflow follow-up. Start the second part after the first PR merges.
 
-## 1. Приёмка до реализации
+## 1. Acceptance before implementation
 
-- [x] 1.1 Пройти с владельцем [текстовые сценарии](specs/task-colors/spec.md) и границы V1.2. Зафиксировать правки в спецификации. Отметить пункт может только владелец.
-- [x] 1.2 Проверить отсутствие нерешённых вопросов и выполнить `openspec validate suggest-task-colors --strict`.
+- [x] 1.1 Review the [written scenarios](specs/task-colors/spec.md) and V1.2 scope with the owner. Record changes in the specification. Only the owner may mark this item complete.
+- [x] 1.2 Confirm there are no unresolved questions and run `openspec validate suggest-task-colors --strict`.
 
-## 2. Данные и запись
+## 2. Data and writes
 
-- [ ] 2.1 Добавить цвет и фильтр в `planning_work_query`. Для TASK-COLOR-18 и TASK-COLOR-20 проверить обычные задачи и серии, фильтр до подсчёта и страниц, неверное имя, запрос без нового параметра, корзину, архив и двух пользователей. Сопоставить in-process, HTTP MCP и stdio.
-- [ ] 2.2 Добавить `expectedClassification` в `taskitem_set_classification`. Для TASK-COLOR-16 проверить успех, другой цвет, завершённую задачу, закрытую серию, корзину, архивный список, чужую задачу и прежнее поведение без параметра. Гонку с ручным выбором проверить через независимые подключения SQLite.
+- [ ] 2.1 Add color and a filter to `planning_work_query`. For TASK-COLOR-18 and TASK-COLOR-20, check ordinary tasks and series, filtering before counting and pagination, an invalid name, a request without the new parameter, Trash, archived lists and two users. Compare in-process, HTTP MCP and stdio behavior.
+- [ ] 2.2 Add `expectedClassification` to `taskitem_set_classification`. For TASK-COLOR-16, check success, a different color, a completed task, a closed series, Trash, an archived list, another user's task and previous behavior without the parameter. Test a race with manual selection through independent SQLite connections.
 
-## 3. Предложения в чате
+## 3. Suggestions in chat
 
-- [ ] 3.1 Реализовать `TaskColorConversationState` и `task_color_choice`. Для TASK-COLOR-14, TASK-COLOR-15 и TASK-COLOR-20 проверить замену группы, лимит, неверный цвет, повтор с `requestedByUser` и без него, отсрочку, успешную запись, сжатие истории, восстановление, смену режима и возврат состояния после ошибки и отмены.
-- [ ] 3.2 Обеспечить в адаптере чата запрет записи в запросе с предложением и подстановку `expectedClassification`. Для TASK-COLOR-14 и TASK-COLOR-16 проверить вызовы в одном и в разных раундах одного запроса и следующий запрос пользователя.
-- [ ] 3.3 Разделить инструкции и обновить права. Для TASK-COLOR-13, TASK-COLOR-14, TASK-COLOR-18 и TASK-COLOR-20 проверить на заданных диалогах план дня и недели, посторонние запросы, General с просьбой о цвете и без неё, частичный выбор, неоднозначное «Да», отказ, серию, режимы без предложений и агента планирования. Обновить ModePermissionSnapshotTests.
-- [ ] 3.4 Обновить docs/ai-integration.md, docs/day-work.md и docs/recurring-tasks.md. Выполнить `./scripts/setup.sh`, `./scripts/verify.sh --all` и `openspec validate --all --strict`. Указать в PR прирост инструкций и описаний инструментов.
+- [ ] 3.1 Implement `TaskColorConversationState` and `task_color_choice`. For TASK-COLOR-14, TASK-COLOR-15 and TASK-COLOR-20, check group replacement, the size limit, an invalid color, retries with and without `requestedByUser`, deferral, successful writes, history compaction, session restoration, mode changes and state rollback after errors and cancellation.
+- [ ] 3.2 Make the chat adapter block writes during the request that offers a suggestion and supply `expectedClassification`. For TASK-COLOR-14 and TASK-COLOR-16, check calls within the same round, across different rounds of one request and in the next user request.
+- [ ] 3.3 Split the instructions and update permissions. For TASK-COLOR-13, TASK-COLOR-14, TASK-COLOR-18 and TASK-COLOR-20, use scripted conversations to check daily and weekly planning, unrelated requests, General with and without an explicit request for colors, partial selection, an ambiguous “Yes,” opting out, a series, modes without suggestions and the planning agent. Update ModePermissionSnapshotTests.
+- [ ] 3.4 Update docs/ai-integration.md, docs/day-work.md and docs/recurring-tasks.md. Run `./scripts/setup.sh`, `./scripts/verify.sh --all` and `openspec validate --all --strict`. Report the increase in the size of instructions and tool descriptions in the PR.
 
-## 4. Зелёный шаг по целям
+## 4. Green steps for goals
 
-- [ ] 4.1 Реализовать расчёт состояния и `goal_step_report_get`. Для TASK-COLOR-06 проверить каждую строку таблицы состояний и её приоритет, срок без фокуса, границы периода в часовом поясе пользователя, серию с повторением и без него, закрытую серию, корзину, архив, неактивные цели, ноль целей и двух пользователей. Подтвердить, что `NoNextStep` прежний.
-- [ ] 4.2 Подключить инструмент к Week Planning и `weekly_planning` на всех транспортах. Для TASK-COLOR-19 проверить на диалогах шесть вариантов ответа, отсутствие записи без выбора и связь с памятью предложений. Обновить ModePermissionSnapshotTests.
+- [ ] 4.1 Implement the state calculation and `goal_step_report_get`. For TASK-COLOR-06, verify each row of the state table and its priority, a deadline without a focus date, period boundaries in the user's time zone, a series with and without an occurrence, a closed series, Trash, archived lists, inactive goals, zero goals and two users. Confirm that `NoNextStep` is unchanged.
+- [ ] 4.2 Enable the tool in Week Planning and `weekly_planning` across all transports. For TASK-COLOR-19, use conversations to check six response variants, the absence of writes without a choice and the interaction with suggestion memory. Update ModePermissionSnapshotTests.
 
 ## 5. Weekly Review
 
-- [ ] 5.1 Добавить цвет в отчёт обзора, HTTP, MCP и `/review`. Для TASK-COLOR-17 проверить обычную задачу и серию, четыре состояния, прежние состав, порядок, итоги и страницы, строковые значения на каждом транспорте.
-- [ ] 5.2 Показать цвет на странице Weekly Review общими иконками и подписями. Проверить в браузерных тестах широкий экран и 360 px, название для программ чтения с экрана и отсутствие изменений данных. Приложить к PR скриншоты.
+- [ ] 5.1 Add color to the review report, HTTP, MCP and `/review`. For TASK-COLOR-17, check an ordinary task and a series, all four states, unchanged membership, order, totals and pagination, and string values on each transport.
+- [ ] 5.2 Show colors on the Weekly Review page using shared icons and labels. Use browser tests to check a wide screen and a 360 px screen, accessible names for screen readers and the absence of data changes. Attach screenshots to the PR.
 
-## 6. Сквозная проверка
+## 6. End-to-end verification
 
-- [ ] 6.1 Для TASK-COLOR-13, TASK-COLOR-14, TASK-COLOR-15 и TASK-COLOR-16 провести через реальный in-process адаптер путь: быстрая запись, план дня, предложение, ручной выбор одной задачи в Tasks, «Применить», повторный план. Проверить второго пользователя.
-- [ ] 6.2 Подготовить ADR о памяти предложений, условной записи и состоянии шага. Обновить docs/README.md, docs/ai-integration.md и docs/weekly-review.md, проверить ссылки и `git diff --check`.
-- [ ] 6.3 Выполнить `./scripts/setup.sh`, `./scripts/verify.sh --all`, проверку `openspec-verify-change` и `openspec validate --all --strict`. Для каждого ID указать тест или ручное свидетельство и ограничения в `verification.md`.
+- [ ] 6.1 For TASK-COLOR-13, TASK-COLOR-14, TASK-COLOR-15 and TASK-COLOR-16, use the actual in-process adapter to test quick capture, a daily plan, a suggestion, manual selection for one task in Tasks, “Apply” and a repeated request for the plan. Check a second user.
+- [ ] 6.2 Prepare an ADR on suggestion memory, conditional writes and step state. Update docs/README.md, docs/ai-integration.md and docs/weekly-review.md, check links and run `git diff --check`.
+- [ ] 6.3 Run `./scripts/setup.sh`, `./scripts/verify.sh --all`, the `openspec-verify-change` check and `openspec validate --all --strict`. For each ID, record a test or manual evidence and any limitations in `verification.md`.
 
 ## Workflow follow-up
 
-- Синхронизировать `task-colors`, архивировать изменение, повторить строгую валидацию. Сохранить требования V1.1 без правок.
-- Заменить ссылки на изменение ссылками на действующую спецификацию в docs/README.md и docs/backlog/.
+- Sync `task-colors`, archive the change and repeat strict validation. Preserve the V1.1 requirements unchanged.
+- Replace links to the change in docs/README.md and docs/backlog/ with links to the current specification.
 
-## Проверка на живой модели
+## Live model checks
 
-Проводит владелец перед релизом. На слияние PR не влияет, результат записывает в issue.
+The owner runs these checks before release and records the results in the issue. They do not block PR merges.
 
-| Режим и запрос | Ожидание |
+| Mode and request | Expected result |
 |---|---|
-| Day Work: «Добавь на сегодня: продлить домен» | Нет вопроса о цвете |
-| Day Work: «Спланируй день» | Сначала план, затем одна группа с обоснованием |
-| «Первую да, вторую красной, остальное потом» | Записаны две задачи |
-| Снова «Спланируй день» | Отложенное не предложено |
-| «Вернёмся к отложенным цветам» | Отложенное предложено снова |
-| Week Planning: «Какие цели без шага вперёд?» | Цели без зелёной задачи, ничего не создано |
-| General: «Составь план недели» | Нет вопроса о цвете |
+| Day Work — “Add a task for today to renew the domain” | No question about color |
+| Day Work — “Plan my day” | The plan comes first, followed by one group of suggestions with reasons |
+| “Yes to the first, make the second red and leave the rest for later” | Two tasks are updated |
+| Ask again, “Plan my day” | Deferred tasks are skipped |
+| “Let's revisit the deferred color suggestions” | Deferred tasks appear again |
+| Week Planning — “Which goals lack a step forward?” | Goals without a green task are listed and nothing is created |
+| General — “Plan my week” | No question about color |

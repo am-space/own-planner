@@ -2,229 +2,229 @@
 
 ## ADDED Requirements
 
-### Requirement: TASK-COLOR-06 Зелёный шаг по активной цели
+### Requirement: TASK-COLOR-06 Green steps for active goals
 
-Система должна (SHALL) для каждой активной цели различать отсутствие открытых задач, отсутствие открытых зелёных задач и зелёный шаг, не запланированный на период. Учитываются доступные незавершённые задачи вне корзины и архивных списков, серия считается один раз. Шаг запланирован, если в период попадает дата фокуса задачи или ожидающее повторение серии. Действующий признак отсутствия следующего шага сохраняет прежний смысл.
+For each active goal, the system SHALL distinguish between having no open tasks, having no open green tasks and having a green step that is unscheduled for the period. Count accessible unfinished tasks outside Trash and archived lists, counting each series once. A step is scheduled if the task's focus date or a pending occurrence of the series falls within the period. The existing indicator for a missing next step retains its meaning.
 
-#### Scenario: Остались только красные задачи
-- **GIVEN** у активной цели одна зелёная и две красные открытые задачи
-- **WHEN** пользователь завершает зелёную и просит показать цели без зелёного шага
-- **THEN** цель есть в ответе, признак отсутствия открытых задач для неё ложен
-- **WHEN** пользователь снова открывает эту задачу и повторяет запрос
-- **THEN** цели в ответе нет
+#### Scenario: Only red tasks remain
+- **GIVEN** an active goal has one green and two red open tasks
+- **WHEN** the user completes the green task and asks to see goals without a green step
+- **THEN** the response includes the goal and its no-open-tasks indicator is false
+- **WHEN** the user reopens that task and repeats the request
+- **THEN** the response omits the goal
 
-#### Scenario: Срок без даты фокуса
-- **GIVEN** у единственной зелёной задачи цели срок в пятницу этой недели и нет даты фокуса
-- **WHEN** пользователь планирует неделю
-- **THEN** ассистент называет существующую задачу и предлагает выбрать для неё день, новую задачу не создаёт
-- **WHEN** пользователь выбирает четверг и повторяет запрос
-- **THEN** шаг показан как запланированный, срок прежний
+#### Scenario: Deadline without a focus date
+- **GIVEN** the goal's only green task is due on Friday of this week and has no focus date
+- **WHEN** the user plans the week
+- **THEN** the assistant names the existing task, suggests choosing a day for it and creates no new task
+- **WHEN** the user selects Thursday and repeats the request
+- **THEN** the step appears as scheduled and the deadline remains unchanged
 
-#### Scenario: Серия
-- **GIVEN** у цели одна зелёная еженедельная серия с ожидающим повторением на этой неделе
-- **WHEN** пользователь планирует эту неделю
-- **THEN** у цели одна открытая зелёная задача, и шаг запланирован
+#### Scenario: Recurring series
+- **GIVEN** a goal has one green weekly series with a pending occurrence this week
+- **WHEN** the user plans this week
+- **THEN** the goal has one open green task and the step is scheduled
 
-#### Scenario: Недоступные задачи и неактивные цели
-- **GIVEN** у активной цели A единственная зелёная задача находится в архивном списке, цель B приостановлена
-- **WHEN** пользователь просит показать цели без зелёного шага
-- **THEN** цель A есть в ответе, цели B нет, цвет и связи задач цели B прежние
+#### Scenario: Inaccessible tasks and inactive goals
+- **GIVEN** the only green task for active goal A is in an archived list and goal B is paused
+- **WHEN** the user asks to see goals without a green step
+- **THEN** the response includes A, omits B and leaves the colors and links of B's tasks unchanged
 
-### Requirement: TASK-COLOR-13 Предложение цвета при планировании
+### Requirement: TASK-COLOR-13 Color suggestions during planning
 
-Когда пользователь просит спланировать день в Day Work или неделю в Week Planning, система должна (SHALL) после плана показать одну группу предложений цвета, если для них есть подходящие задачи. Быстрая запись, открытие чата и другие запросы предложений не вызывают. В остальных режимах ассистент сам цвет не предлагает.
+When the user asks to plan a day in Day Work or a week in Week Planning, the system SHALL show one group of color suggestions after the plan if there are eligible tasks. Quick capture, opening a chat and unrelated requests do not trigger suggestions. In other modes the assistant does not suggest colors on its own initiative.
 
-#### Scenario: План дня после быстрой записи
-- **GIVEN** в Day Work пользователь записал на сегодня «Интервью с клиентом» и «Продлить домен», вопросов о цвете не было
-- **WHEN** он просит спланировать день
-- **THEN** сначала показан план, затем одна группа с вариантом и коротким обоснованием для каждой задачи, цвет обеих прежний
+#### Scenario: Daily plan after quick capture
+- **GIVEN** the user captured “Interview a customer” and “Renew the domain” for today in Day Work without any questions about color
+- **WHEN** the user asks to plan the day
+- **THEN** the plan appears first, followed by one group with a suggestion and a short reason for each task, and both tasks retain their current colors
 
-#### Scenario: Предлагать нечего
-- **GIVEN** у всех задач недели выбран цвет или явный отказ
-- **WHEN** пользователь просит спланировать неделю
-- **THEN** в ответе есть план, вопроса о цвете нет
+#### Scenario: Nothing to suggest
+- **GIVEN** every task for the week has a color or an explicit opt-out
+- **WHEN** the user asks to plan the week
+- **THEN** the response includes a plan without a question about color
 
-#### Scenario: Посторонние запросы
-- **WHEN** пользователь открывает чат, записывает задачу, завершает задачу или спрашивает, что осталось на сегодня
-- **THEN** ассистент не предлагает цвет
+#### Scenario: Unrelated requests
+- **WHEN** the user opens a chat, captures a task, completes a task or asks what remains for today
+- **THEN** the assistant offers no color suggestions
 
-#### Scenario: Прямая просьба в General
-- **WHEN** пользователь в General просит помочь определить цвета задач на этой неделе
-- **THEN** ассистент показывает группу по тем же правилам
-- **WHEN** пользователь в General просит составить план недели и не упоминает цвет
-- **THEN** ассистент не предлагает цвет
+#### Scenario: Explicit request in General
+- **WHEN** the user asks General for help choosing colors for this week's tasks
+- **THEN** the assistant shows a group of suggestions under the same rules
+- **WHEN** the user asks General for a weekly plan without mentioning color
+- **THEN** the assistant offers no color suggestions
 
-### Requirement: TASK-COLOR-14 Подтверждение предложений
+### Requirement: TASK-COLOR-14 Confirmation of suggestions
 
-Система должна (SHALL) менять цвет предложенной задачи только после следующего сообщения пользователя с явным выбором. Общее согласие относится к последней показанной группе. Если непонятно, к чему относится ответ, ассистент уточняет. Меняется только текущий цвет выбранных задач.
+The system SHALL change the color of a task in a suggestion only after the user makes an explicit choice in a subsequent message. General consent applies to the most recently displayed group. If the reply is ambiguous, the assistant asks for clarification. Only the current color of the selected tasks changes.
 
-#### Scenario: Частичный выбор
-- **GIVEN** показана группа из трёх задач
-- **WHEN** пользователь принимает первую, для второй называет другой цвет, а третью откладывает
-- **THEN** сохранены два выбора пользователя, третья задача остаётся «Не определено», даты фокуса, сроки и цели прежние
+#### Scenario: Partial selection
+- **GIVEN** the assistant has shown a group of three tasks
+- **WHEN** the user accepts the first suggestion, specifies a different color for the second and defers the third
+- **THEN** the system saves the user's two choices, the third task remains Undecided and all focus dates, deadlines and goals stay the same
 
-#### Scenario: Принять всё
-- **GIVEN** показана одна группа, ассистент больше ничего не предлагал
-- **WHEN** пользователь отвечает «Применить»
-- **THEN** сохранены все варианты этой группы, ассистент перечисляет записанные задачи
+#### Scenario: Accepting all suggestions
+- **GIVEN** the assistant has shown one group and made no other suggestions
+- **WHEN** the user replies “Apply”
+- **THEN** the system saves all suggestions in the group and the assistant lists the updated tasks
 
-#### Scenario: Неоднозначное согласие
-- **GIVEN** в последнем ответе ассистент предложил цвет трёх задач и перенос четвёртой
-- **WHEN** пользователь отвечает «Да»
-- **THEN** ассистент уточняет, что применить, данные прежние
+#### Scenario: Ambiguous consent
+- **GIVEN** the assistant's last response suggested colors for three tasks and rescheduling a fourth
+- **WHEN** the user replies “Yes”
+- **THEN** the assistant asks what to apply and the data stays unchanged
 
-#### Scenario: Отказ от классификации
-- **WHEN** пользователь отвечает «Вторую не классифицируй»
-- **THEN** вторая задача получает «Без классификации», остальные ждут решения
+#### Scenario: Opting out of classification
+- **WHEN** the user replies “Don't classify the second one”
+- **THEN** the second task becomes Not classified and the others await a decision
 
-#### Scenario: Попытка записи без ответа
-- **WHEN** модель в том же ответе, где показывает предложение, пытается сохранить предложенный цвет
-- **THEN** запись отклонена, задача остаётся «Не определено»
+#### Scenario: Attempting to save without a reply
+- **WHEN** the model tries to save a suggested color in the same response that presents the suggestion
+- **THEN** the system rejects the write and the task remains Undecided
 
-#### Scenario: Предложение для серии
-- **GIVEN** в группе есть еженедельная серия с двумя повторениями в периоде
-- **WHEN** ассистент показывает группу
-- **THEN** серия указана один раз с пояснением, что выбор действует на всю серию
+#### Scenario: Suggestion for a series
+- **GIVEN** the group includes a weekly series with two occurrences in the period
+- **WHEN** the assistant shows the group
+- **THEN** the series appears once with an explanation that the choice applies to the entire series
 
-### Requirement: TASK-COLOR-15 Память предложений в диалоге
+### Requirement: TASK-COLOR-15 Conversation memory for suggestions
 
-Система должна (SHALL) в пределах диалога не предлагать повторно по своей инициативе задачу, которая уже была в показанной группе. Память сохраняется при сжатии истории и повторном запросе плана. Новый диалог и смена режима её сбрасывают. Явный отказ «Без классификации» действует и после сброса. Предложения не записываются в базу данных.
+Within a conversation, the system SHALL exclude tasks already shown in a group from further proactive suggestions. Memory survives history compaction and repeated requests for a plan. Starting a new conversation or switching modes resets it. An explicit opt-out recorded as Not classified persists across resets. The system does not store suggestions in the database.
 
-#### Scenario: Повторный запрос плана
-- **GIVEN** в группе были две задачи, пользователь ответил «Потом»
-- **WHEN** на тот же день появляется третья задача и пользователь снова просит план
-- **THEN** предложена только третья задача
+#### Scenario: Repeating a request for a plan
+- **GIVEN** a group contained two tasks and the user replied “Later”
+- **WHEN** a third task appears for the same day and the user asks for the plan again
+- **THEN** the assistant suggests only the third task
 
-#### Scenario: Ответа не было
-- **GIVEN** ассистент показал группу, пользователь перешёл к другой теме
-- **WHEN** пользователь снова просит план в том же диалоге
-- **THEN** эти задачи не предложены, их цвет прежний
+#### Scenario: No reply
+- **GIVEN** the assistant showed a group and the user moved on to another topic
+- **WHEN** the user asks for a plan again in the same conversation
+- **THEN** the assistant skips those tasks and their colors remain unchanged
 
-#### Scenario: Прямая просьба вернуться
-- **GIVEN** пользователь отложил две задачи
-- **WHEN** он просит вернуться к отложенным цветам
-- **THEN** обе задачи снова показаны
+#### Scenario: Explicit request to revisit suggestions
+- **GIVEN** the user deferred decisions on two tasks
+- **WHEN** the user asks to revisit the deferred color suggestions
+- **THEN** both tasks appear again
 
-#### Scenario: Сброс памяти
-- **GIVEN** одна задача отложена, для другой выбрана «Без классификации»
-- **WHEN** пользователь меняет режим или начинает новый диалог и просит спланировать тот же период
-- **THEN** может быть предложена только отложенная задача
+#### Scenario: Resetting memory
+- **GIVEN** the user deferred one task and selected Not classified for another
+- **WHEN** the user switches modes or starts a new conversation and asks to plan the same period
+- **THEN** only the deferred task is eligible for a suggestion
 
-#### Scenario: Сбой до показа
-- **GIVEN** ответ с предложением завершился ошибкой, и пользователь его не увидел
-- **WHEN** пользователь повторяет запрос
-- **THEN** эти задачи могут быть предложены
+#### Scenario: Failure before display
+- **GIVEN** the response containing a suggestion failed before the user saw it
+- **WHEN** the user repeats the request
+- **THEN** those tasks remain eligible for suggestions
 
-### Requirement: TASK-COLOR-16 Защита от устаревшего предложения
+### Requirement: TASK-COLOR-16 Protection against stale suggestions
 
-Перед записью принятого предложения система должна (SHALL) проверить в одной операции с записью, что задача открыта, доступна вне корзины и архивных списков и всё ещё «Не определено». При несовпадении эта задача не меняется, остальные записываются. Ассистент отдельно называет непринятые задачи и причину. Запросы без этой проверки работают как раньше.
+Before saving an accepted suggestion, the system SHALL check as part of the same write operation that the task is open, accessible, outside Trash and archived lists, and still Undecided. If the check fails for a task, the system leaves it unchanged and saves the other eligible choices. The assistant lists the skipped tasks separately and explains why. Requests without this check retain their previous behavior.
 
-#### Scenario: Цвет выбран в другом окне
-- **GIVEN** ассистент предложил «Красная» для двух задач
-- **WHEN** пользователь выбирает для первой «Зелёная» в Tasks, а затем в чате отвечает «Применить»
-- **THEN** первая остаётся зелёной, вторая становится красной, ассистент сообщает, что первая уже имеет другой цвет
+#### Scenario: Color selected in another window
+- **GIVEN** the assistant suggested Red for two tasks
+- **WHEN** the user selects Green for the first task in Tasks and then replies “Apply” in chat
+- **THEN** the first task stays green, the second turns red and the assistant reports that the first already has a different color
 
-#### Scenario: Задача стала недоступна
-- **GIVEN** ассистент предложил цвет трёх задач
-- **WHEN** одну завершили, вторую переместили в корзину, список третьей архивировали, и пользователь отвечает «Применить»
-- **THEN** ни одна не изменилась, для завершённой прежним остался и снимок выполнения
+#### Scenario: Tasks become unavailable
+- **GIVEN** the assistant suggested colors for three tasks
+- **WHEN** one task is completed, another moves to Trash, the third task's list is archived and the user replies “Apply”
+- **THEN** all three tasks remain unchanged and the completed task retains its completion snapshot
 
-#### Scenario: Прямая команда
-- **WHEN** пользователь без предложения просит сделать красной зелёную или завершённую задачу
-- **THEN** цвет сохранён по правилам V1.1
+#### Scenario: Direct command
+- **WHEN** the user asks to make a green or completed task red without a prior suggestion
+- **THEN** the system saves the color under the V1.1 rules
 
-#### Scenario: Чужая задача
-- **WHEN** пользователь B передаёт идентификатор задачи пользователя A с проверкой ожидаемого цвета
-- **THEN** ответ совпадает с ответом для отсутствующей задачи, задача A прежняя
+#### Scenario: Another user's task
+- **WHEN** user B supplies the ID of user A's task with an expected color check
+- **THEN** the response matches the response for a missing task and user A's task remains unchanged
 
-### Requirement: TASK-COLOR-17 Цвет в Weekly Review
+### Requirement: TASK-COLOR-17 Color in Weekly Review
 
-Weekly Review должен (SHALL) показывать текущий цвет каждой задачи в списке оставшихся задач на странице и в ответе чата. В Telegram после названия указываются Green, Red и Not classified, для «Не определено» пометки нет. Состав, порядок, счётчики и страницы обзора остаются прежними. Просмотр не меняет данные.
+Weekly Review SHALL show the current color of each task in the remaining tasks list on the page and in the chat response. Telegram appends Green, Red or Not classified to the title and omits the label for Undecided. Review membership, order, counts and pagination stay the same. Viewing the review leaves data unchanged.
 
-#### Scenario: Перенесённая зелёная задача
-- **GIVEN** зелёная задача осталась незавершённой с прошлой недели
-- **WHEN** пользователь открывает Weekly Review
-- **THEN** рядом с ней видны название Green и пометка о переносе, дата фокуса прежняя
+#### Scenario: Green task carried over
+- **GIVEN** a green task remains unfinished from last week
+- **WHEN** the user opens Weekly Review
+- **THEN** the Green label and a carryover indicator appear next to it and its focus date stays the same
 
-#### Scenario: Выделить зелёные
-- **GIVEN** в обзоре есть зелёные и красные перенесённые задачи
-- **WHEN** пользователь в чате просит показать, какие зелёные вернуть в план
-- **THEN** ассистент называет зелёные задачи и предлагает варианты
-- **WHEN** пользователь просит перенести одну из них на вторник
-- **THEN** меняется только её дата фокуса
+#### Scenario: Highlighting green tasks
+- **GIVEN** the review includes green and red tasks carried over from a previous week
+- **WHEN** the user asks in chat which green tasks to bring back into the plan
+- **THEN** the assistant names the green tasks and suggests options
+- **WHEN** the user asks to move one of them to Tuesday
+- **THEN** only that task's focus date changes
 
-#### Scenario: Прежний отбор
-- **GIVEN** открыт обзор с задачами всех четырёх состояний
-- **WHEN** пользователь меняет цвет одной из них и обновляет обзор
-- **THEN** список задач, их порядок и итоги прежние, у изменённой задачи новый цвет
+#### Scenario: Preserving selection rules
+- **GIVEN** an open review contains tasks in all four states
+- **WHEN** the user changes one task's color and refreshes the review
+- **THEN** the task list, order and totals stay the same and the edited task shows its new color
 
-### Requirement: TASK-COLOR-18 Права режимов и совместимость
+### Requirement: TASK-COLOR-18 Mode permissions and compatibility
 
-Предложения и состояние целей не должны (SHALL NOT) расширять права на запись. Reflection, System Analysis, прямой Global Planning и агент планирования задач не предлагают и не выбирают цвет сами. Существующие запросы HTTP, MCP и чата сохраняют параметры и смысл ответов, новые поля и параметры дополняют их.
+Suggestions and goal state information SHALL NOT expand write permissions. Reflection, System Analysis, direct Global Planning and the task planning agent neither suggest nor choose colors on their own. Existing HTTP, MCP and chat requests retain their parameters and response semantics. New fields and parameters are additive.
 
-#### Scenario: Режимы без предложений
-- **WHEN** пользователь в Reflection, System Analysis или Global Planning просит предложить и сохранить цвет задачи
-- **THEN** ассистент может обсудить вопрос, цвет задачи прежний
+#### Scenario: Modes without suggestions
+- **WHEN** the user asks Reflection, System Analysis or Global Planning to suggest and save a task color
+- **THEN** the assistant may discuss the question and the task color remains unchanged
 
-#### Scenario: Внешний клиент
-- **WHEN** внешний MCP-клиент вызывает прежние инструменты без новых параметров
-- **THEN** результат соответствует V1.1, а состояние диалога в списке инструментов MCP отсутствует
+#### Scenario: External client
+- **WHEN** an external MCP client calls existing tools without the new parameters
+- **THEN** results match V1.1 and the MCP tool list exposes no conversation state
 
-#### Scenario: Изоляция пользователей
-- **GIVEN** у пользователей A и B есть цели и задачи
-- **WHEN** A запрашивает состояние целей или работу за период
-- **THEN** в ответе только данные A
+#### Scenario: User isolation
+- **GIVEN** users A and B have goals and tasks
+- **WHEN** A requests goal states or work for a period
+- **THEN** the response contains only A's data
 
-### Requirement: TASK-COLOR-19 Действие по состоянию цели
+### Requirement: TASK-COLOR-19 Action based on goal state
 
-При планировании недели и по запросу о целях система должна (SHALL) предлагать действие, которое соответствует состоянию открытых задач цели. Просмотр состояния и предложение не меняют данные.
+During weekly planning and when asked about goals, the system SHALL suggest an action appropriate to the state of each goal's open tasks. Viewing the state and receiving a suggestion leave data unchanged.
 
-#### Scenario: Нет открытых задач
-- **GIVEN** у активной цели нет открытых задач
-- **WHEN** пользователь планирует неделю
-- **THEN** ассистент предлагает сформулировать следующий шаг с учётом описания и метрики цели
+#### Scenario: No open tasks
+- **GIVEN** an active goal has no open tasks
+- **WHEN** the user plans the week
+- **THEN** the assistant suggests defining a next step based on the goal's description and metric
 
-#### Scenario: Решение не принято
-- **GIVEN** у цели есть открытые задачи «Не определено» и нет зелёных
-- **WHEN** пользователь планирует неделю
-- **THEN** ассистент сначала предлагает цвет для этих задач, в том числе без даты, уже показанные в диалоге задачи повторно не предлагает
+#### Scenario: Decision pending
+- **GIVEN** a goal has open Undecided tasks and no green tasks
+- **WHEN** the user plans the week
+- **THEN** the assistant first suggests colors for those tasks, including undated ones, skipping tasks already shown in the conversation
 
-#### Scenario: Только поддержание
-- **GIVEN** среди открытых задач цели есть красные, зелёных и неопределённых нет
-- **WHEN** пользователь планирует неделю
-- **THEN** ассистент говорит, что отмеченные задачи поддерживают результат, и предлагает шаг к развитию
+#### Scenario: Maintenance only
+- **GIVEN** a goal's open tasks include red tasks and no green or Undecided tasks
+- **WHEN** the user plans the week
+- **THEN** the assistant explains that the marked tasks maintain the result and suggests a step toward further progress
 
-#### Scenario: Явный отказ для всех задач
-- **GIVEN** у всех открытых задач цели выбрано «Без классификации»
-- **WHEN** пользователь планирует неделю
-- **THEN** ассистент не предлагает цвет и не делает выводов о характере работы
+#### Scenario: Explicit opt-out for every task
+- **GIVEN** all open tasks for a goal are marked Not classified
+- **WHEN** the user plans the week
+- **THEN** the assistant offers no color suggestions and draws no conclusions about the nature of the work
 
-#### Scenario: Зелёный шаг есть
-- **GIVEN** у цели A зелёная задача без даты фокуса, у цели B зелёная задача с датой фокуса на этой неделе
-- **WHEN** пользователь планирует неделю
-- **THEN** для A ассистент предлагает выбрать день для этой задачи, для B показывает запланированный шаг, новых задач не предлагает
+#### Scenario: A green step exists
+- **GIVEN** goal A has a green task without a focus date and goal B has a green task with a focus date this week
+- **WHEN** the user plans the week
+- **THEN** the assistant suggests choosing a day for A's task, shows B's scheduled step and suggests no new tasks
 
-#### Scenario: Обсуждение без записи
-- **WHEN** пользователь просматривает состояние целей и не выбирает действие
-- **THEN** задачи, даты фокуса, статусы и метрики целей прежние
+#### Scenario: Discussion without writes
+- **WHEN** the user reviews goal states without choosing an action
+- **THEN** tasks, focus dates, goal statuses and metrics remain unchanged
 
-### Requirement: TASK-COLOR-20 Отбор задач для предложения
+### Requirement: TASK-COLOR-20 Task selection for suggestions
 
-Система должна (SHALL) предлагать только «Зелёная» или «Красная» и только открытым задачам «Не определено», у которых дата фокуса, срок или ожидающее повторение попадает в период. При разборе цели без зелёного шага подходят и её задачи вне периода. Для каждой задачи даётся краткое обоснование по её смыслу и цели. Срок, важность и цвет списка обоснованием не служат. В группе не более пяти задач.
+The system SHALL suggest only Green or Red and only for open Undecided tasks with a focus date, deadline or pending occurrence in the period. When reviewing a goal without a green step, its tasks outside the period are also eligible. Give a brief reason for each suggestion based on the task's purpose and goal. Deadlines, importance and list color do not justify a suggestion. A group contains at most five tasks.
 
-#### Scenario: Больше пяти задач
-- **GIVEN** на неделю запланировано восемь задач без решения с понятным смыслом
-- **WHEN** пользователь просит спланировать неделю
-- **THEN** предложены пять задач и сказано, что есть другие задачи без решения
-- **WHEN** пользователь просит показать остальные
-- **THEN** предложены ещё три
+#### Scenario: More than five tasks
+- **GIVEN** eight Undecided tasks with a clear purpose are planned for the week
+- **WHEN** the user asks to plan the week
+- **THEN** the assistant suggests colors for five tasks and mentions that other tasks still await a decision
+- **WHEN** the user asks to see the rest
+- **THEN** the assistant suggests colors for the remaining three
 
-#### Scenario: Задача без цели и неясная задача
-- **GIVEN** на сегодня есть «Продлить домен» без цели и задача «Разобраться» без описания
-- **WHEN** пользователь просит спланировать день
-- **THEN** первая задача может войти в группу, вторая остаётся без предложения и без изменения
+#### Scenario: A task without a goal and an unclear task
+- **GIVEN** today's tasks include “Renew the domain” without a goal and “Figure it out” without a description
+- **WHEN** the user asks to plan the day
+- **THEN** the first task may appear in the group and the second receives no suggestion and remains unchanged
 
-#### Scenario: Задача вне периода
-- **GIVEN** у задачи «Не определено» срок истёк вчера и нет даты фокуса
-- **WHEN** пользователь просит спланировать сегодняшний день
-- **THEN** задача может быть названа просроченной, цвет для неё не предложен
+#### Scenario: Task outside the period
+- **GIVEN** an Undecided task was due yesterday and has no focus date
+- **WHEN** the user asks to plan today
+- **THEN** the assistant may mention that the task is overdue but offers no color suggestion for it

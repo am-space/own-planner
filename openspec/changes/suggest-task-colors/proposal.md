@@ -2,18 +2,18 @@
 
 ## Why
 
-По прямому запросу владельца OwnPlanner. После V1.1 цвет задачи можно выбрать только вручную, поэтому большинство задач остаётся в состоянии «Не определено». В V1.2 ассистент помогает принять решение во время планирования и показывает, по каким целям нет шага к развитию.
+The OwnPlanner owner requested this change. In V1.1 users can only choose task colors manually, so most tasks remain Undecided. In V1.2 the assistant helps users decide during planning and shows which goals lack a step toward progress.
 
 ## What Changes
 
-- При планировании дня в Day Work и недели в Week Planning ассистент после плана предлагает цвет для задач периода без решения. Одна группа, до пяти задач, с кратким обоснованием каждой.
-- Пользователь принимает всё или часть, исправляет варианты, отказывается от классификации или откладывает разбор. Цвет сохраняется только после его ответа.
-- Предложение не перезаписывает решение, которое пользователь успел принять в другом месте.
-- В пределах диалога ассистент не повторяет предложение по своей инициативе. По просьбе к нему можно вернуться.
-- При планировании недели и по запросу ассистент видит для каждой активной цели, есть ли открытый зелёный шаг и запланирован ли он, и предлагает подходящее действие.
-- Weekly Review показывает текущий цвет задач на странице, в чате и в Telegram.
+- After presenting a daily plan in Day Work or a weekly plan in Week Planning, the assistant suggests colors for Undecided tasks in the period. Show one group of up to five tasks, with a brief reason for each suggestion.
+- Users can accept all or some suggestions, correct them, opt out of classification or defer the review. Save colors only after the user replies.
+- Preserve any choice the user has made elsewhere since the suggestion.
+- Within a conversation, the assistant only revisits a suggestion on request.
+- During weekly planning and on request, the assistant can see whether each active goal has an open green step and whether that step is scheduled. It suggests an appropriate action.
+- Weekly Review shows current task colors on the page, in chat and in Telegram.
 
-Не входят: разбор прошлых выполнений в Reflection, счётчики в Goals и исправление истории (V1.3), типы целей (V2), предложения в Tasks без чата, хранение предложений в базе, обязательная доля зелёных задач. TASK-COLOR-05 остаётся за V1.3.
+V1.3 covers reviewing past completions in Reflection, counters in Goals and historical corrections. V2 covers goal types. Suggestions in Tasks outside chat, database storage of suggestions and a mandatory share of green tasks are also out of scope. TASK-COLOR-05 remains reserved for V1.3.
 
 ## Capabilities
 
@@ -21,8 +21,8 @@
 
 ### Modified Capabilities
 
-- `task-colors`: [предложения цвета при планировании, зелёный шаг по цели и цвет в Weekly Review](specs/task-colors/spec.md). Требования V1.1 не меняются.
+- `task-colors` adds [color suggestions during planning, green steps for goals and colors in Weekly Review](specs/task-colors/spec.md). V1.1 requirements remain unchanged.
 
 ## Impact
 
-Изменятся инструкции и локальное состояние чата, условие записи цвета, чтение работы за период, общие MCP-инструменты, отчёт и страница Weekly Review, ответ `/review` в Telegram. Все расширения контрактов дополняют текущие. Схема базы данных и настройки не меняются.
+The change affects chat instructions and local conversation state, the condition for saving a color, work queries for a period, shared MCP tools, the Weekly Review report and page, and the Telegram `/review` response. All contract extensions are additive. The database schema and settings stay the same.

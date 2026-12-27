@@ -2,96 +2,96 @@
 
 ## Context
 
-[Изменение V1.2](proposal.md) опирается на [действующую спецификацию](../../specs/task-colors/spec.md) и [ADR-0044](../../../docs/adr/0044-task-colors-and-completion-snapshots.md). Цвет уже записывает `taskitem_set_classification`, а `TaskClassificationGuidance` запрещает модели выбирать его самой. Для связи задач с целями в чате уже есть похожее поведение: `TaskGoalLinkConversationState` и локальный инструмент `task_goal_link_choice` хранят предложения отдельно от истории ([ADR-0028](../../../docs/adr/0028-task-goal-link-suggestions.md)).
+The [V1.2 change](proposal.md) builds on the [current specification](../../specs/task-colors/spec.md) and [ADR-0044](../../../docs/adr/0044-task-colors-and-completion-snapshots.md). The `taskitem_set_classification` tool already saves colors, and `TaskClassificationGuidance` prohibits the model from choosing a color on its own. Chat already uses a similar approach to linking tasks to goals. `TaskGoalLinkConversationState` and the local `task_goal_link_choice` tool keep suggestions separate from conversation history ([ADR-0028](../../../docs/adr/0028-task-goal-link-suggestions.md)).
 
 ## Goals / Non-Goals
 
-- Дать модели точные данные для предложений и обеспечить кодом то, что можно проверить: память диалога, запись только после ответа пользователя, защиту чужого выбора, права режимов.
-- Смысл задачи, момент предложения и понимание ответа остаются за инструкциями модели. Автотесты проверяют их на заданных диалогах, поведение живой модели проверяет владелец по списку в [tasks.md](tasks.md).
-- Не вводить таблицы, миграции, настройки, фоновую обработку и новый путь записи цвета.
+- Give the model accurate data for suggestions. Enforce conversation memory, writes only after a user reply, protection of intervening choices and mode permissions in code.
+- Model instructions guide interpretation of the task, timing of suggestions and interpretation of replies. Automated tests check these behaviors in scripted conversations. The owner checks live model behavior using the list in [tasks.md](tasks.md).
+- Avoid new tables, migrations, settings, background processing and a separate color write path.
 
 ## Decisions
 
-### 1. Данные для предложений
+### 1. Data for suggestions
 
-Расширить `planning_work_query`, который уже доступен в Day Work, Week Planning и навыках General. Он применяет правила календаря, повторений, корзины и архива и возвращает описание и цель.
+Extend `planning_work_query`, which is already available in Day Work, Week Planning and General skills. It applies calendar, recurrence, Trash and archive rules and returns the description and goal.
 
-- `PlanningWorkSource` получает текущий `classification`. Поле попадёт и в `task_occurrence_history`, где означает текущий цвет серии, как и остальные поля источника. Снимок факта остаётся отдельным.
-- Добавить необязательный фильтр `classification` с точными именами из `TaskClassificationNames`. Применять до подсчёта и страниц.
+- Extend `PlanningWorkSource` with the current `classification`. The field also appears in `task_occurrence_history`, where it reflects the current series color like the other source fields. The occurrence fact snapshot remains separate.
+- Add an optional `classification` filter using exact names from `TaskClassificationNames`. Apply it before counting and pagination.
 
-Для предложений модель запрашивает границы дня или недели с `status=Pending` и `classification=Undecided`. Границы берёт из контекста календаря, смысл и метрику цели — через `goal_get`. Для цели в состоянии `NeedsDecision` из раздела 5 использует `taskitem_list_by_goal`, где цвет уже есть, и `taskitem_get` для описания. Отчёты дня и недели не расширять: они ограничены примерами и не дают полного отбора.
+For suggestions, the model queries the day or week with `status=Pending` and `classification=Undecided`. It obtains the boundaries from the calendar context and the goal's purpose and metric through `goal_get`. For a goal in the `NeedsDecision` state defined in section 5, use `taskitem_list_by_goal`, which already includes color, and `taskitem_get` for the description. Leave daily and weekly reports unchanged because they contain limited examples and cannot supply the full set of matches.
 
-### 2. Память и группа
+### 2. Memory and suggestion groups
 
-Добавить в Application `TaskColorConversationState` и локальный инструмент чата `task_color_choice` по образцу `TaskGoalLinkConversationState`.
+Add `TaskColorConversationState` and a chat-local `task_color_choice` tool to Application, following the pattern of `TaskGoalLinkConversationState`.
 
-| Действие | Аргументы | Результат |
+| Action | Arguments | Result |
 |---|---|---|
-| `offer` | `choices` из 1–5 пар `taskId` и `classification` (`Green` или `Red`), необязательный `requestedByUser` | Становится последней группой вместо прежней. Без `requestedByUser` группа с уже показанной задачей отклоняется целиком |
-| `defer` | `taskIds` из последней группы | Убирает задачи из группы, показанными они остаются |
+| `offer` | `choices` containing 1–5 pairs of `taskId` and `classification` (`Green` or `Red`), optional `requestedByUser` | Replaces the previous group as the latest group. Without `requestedByUser`, reject the entire group if it contains a task already shown |
+| `defer` | `taskIds` from the latest group | Removes those tasks from the group while retaining the record that they were shown |
 
-- Инструмент вызывается до ответа с предложением. При отказе модель предложение не показывает.
-- Успешная запись цвета убирает задачу из группы, по образцу обработки `taskitem_link_goal`. Общая команда применяет оставшуюся часть последней группы.
-- Состояние передаётся в системный контекст запроса как данные, а не как разрешение. Оно переживает сжатие истории и восстановление сеанса. `ResetChatSession` очищает его, поэтому смена режима и новый диалог начинают заново.
-- При ошибке или отмене запроса вернуть состояние, которое было до него. Иначе задача считалась бы показанной, хотя пользователь её не видел.
-- Инструмент включить в `task_management`, Week Planning и Day Work. Внешним клиентам MCP он не доступен. Дополнить инструкцию сжатия истории.
+- Call the tool before presenting the suggestions in the response. If the tool rejects the call, the model omits the suggestion.
+- A successful color write removes the task from the group, following the handling of `taskitem_link_goal`. A general confirmation applies to the remaining tasks in the latest group.
+- Pass the state into the request's system context as data. It grants no permissions. The state survives history compaction and session restoration. `ResetChatSession` clears it, so switching modes or starting a new conversation resets memory.
+- On request failure or cancellation, restore the previous state. Otherwise a task could count as shown even though the user never saw it.
+- Enable the tool in `task_management`, Week Planning and Day Work. Keep it private to chat and unavailable to external MCP clients. Update the history compaction instructions.
 
-### 3. Запись
+### 3. Writes
 
-Модель сохраняет каждый выбор существующим `taskitem_set_classification`. Добавить необязательный `expectedClassification`.
+The model saves each choice through the existing `taskitem_set_classification` tool. Add an optional `expectedClassification` parameter.
 
-- С параметром Application в одной транзакции `MutateAsync` проверяет, что задача не завершена, серия не закрыта, список не в архиве и текущий цвет равен ожидаемому. Иначе вернуть `error` с причиной без записи. Чужая, отсутствующая и удалённая в корзину задача дают прежний ответ `not found`.
-- Проверку архива списка выполнять внутри той же транзакции. Репозиторий сейчас передаёт в изменение только задачу, поэтому операцию нужно расширить по образцу `LinkToActiveGoalAsync`.
-- Без параметра поведение V1.1 не меняется, включая задачи в архивных списках и завершённые.
+- When the parameter is present, Application checks in a single `MutateAsync` transaction that the task is incomplete, the series is open, the list is outside the archive and the current color matches the expected one. If a check fails, return an `error` with the reason and skip the write. Another user's task, a missing task and a task in Trash still return `not found`.
+- Check the list's archive status inside the same transaction. The repository currently passes only the task to the mutation, so extend the operation following the pattern of `LinkToActiveGoalAsync`.
+- When the parameter is absent, retain V1.1 behavior, including for tasks in archived lists and completed tasks.
 
-Адаптер чата обеспечивает два правила независимо от модели:
+The chat adapter enforces two rules independently of the model.
 
-1. Если задача показана в группе текущего запроса пользователя, запись её цвета в этом же запросе отклоняется.
-2. Для задачи из последней группы адаптер сам подставляет `expectedClassification=Undecided`, если модель его не передала, и отклоняет другое значение.
+1. If a task appears in a group shown during the current user request, reject any attempt to save its color during that same request.
+2. For a task in the latest group, the adapter supplies `expectedClassification=Undecided` if the model omitted it and rejects any other value.
 
-Отдельный инструмент для записи всей группы не вводить. Частичный результат и причины уже видны по отдельным ответам, а подтверждённые варианты могут отличаться от предложенных.
+Avoid a separate tool for saving the entire group. Individual responses already show partial results and reasons, and the user's confirmed choices may differ from the suggestions.
 
-### 4. Инструкции чата
+### 4. Chat instructions
 
-Разделить `TaskClassificationGuidance`. Общая часть сохраняет правила V1.1: не спрашивать при быстрой записи и не менять цвет по обсуждению. Правила предложений добавить только Day Work, Week Planning и навыку `weekly_planning`, чтобы другие режимы не получили противоречивых указаний.
+Split `TaskClassificationGuidance`. The shared part retains the V1.1 rules for quick capture without color questions and discussion without color changes. Add suggestion rules only to Day Work, Week Planning and the `weekly_planning` skill to avoid conflicting instructions in other modes.
 
-- В Day Work и Week Planning предложение следует за планом. В General навык `weekly_planning` разрешает его только по прямой просьбе. При Weekly Review в Week Planning период — целевая неделя обзора, предложение показывается после задач.
-- Предложение цвета и предложение связать задачу с целью не смешивать в одном вопросе с одним ответом «Да».
-- Агент планирования задач сохраняет действующий запрет выбирать и предлагать цвет.
+- In Day Work and Week Planning, suggestions follow the plan. In General, the `weekly_planning` skill allows suggestions only on explicit request. During Weekly Review in Week Planning, use the review's target week and show suggestions after the tasks.
+- Keep color suggestions and suggestions to link tasks to goals in separate questions so a single “Yes” cannot apply to both.
+- The task planning agent remains prohibited from choosing or suggesting colors.
 
-### 5. Зелёный шаг
+### 5. Green steps
 
-Добавить общий инструмент только для чтения `goal_step_report_get` с обязательным `calendarPeriod` (`today`, `thisWeek`, `nextWeek`, `nextSevenDays`) и необязательным `withoutGreenStepOnly`.
+Add a shared read-only tool `goal_step_report_get` with a required `calendarPeriod` (`today`, `thisWeek`, `nextWeek`, `nextSevenDays`) and an optional `withoutGreenStepOnly`.
 
-Для каждой активной цели вернуть идентификатор, название, метрику, количество открытых задач по четырём цветам, количество запланированных зелёных, одно состояние и до трёх примеров задач с признаком серии и датой фокуса. Состояние вычисляет чистая функция Application, первое подходящее правило сверху:
+For each active goal, return its ID, title, metric, open task counts by the four color states, number of scheduled green tasks, one state and up to three example tasks with a series flag and focus date. A pure function in Application determines the state using the first matching rule in the table.
 
-| `step` | Условие |
+| `step` | Condition |
 |---|---|
-| `NoOpenTasks` | Открытых задач нет |
-| `GreenPlanned` | Есть запланированная зелёная |
-| `GreenUnplanned` | Есть зелёная, запланированных нет |
-| `NeedsDecision` | Зелёных нет, есть «Не определено» |
-| `RedOnly` | Зелёных и неопределённых нет, есть красная |
-| `NotClassified` | Все «Без классификации» |
+| `NoOpenTasks` | No open tasks |
+| `GreenPlanned` | At least one green task is scheduled |
+| `GreenUnplanned` | At least one task is green and none of the green tasks are scheduled |
+| `NeedsDecision` | No green tasks and at least one Undecided task |
+| `RedOnly` | No green or Undecided tasks and at least one red task |
+| `NotClassified` | All tasks are Not classified |
 
-`withoutGreenStepOnly` оставляет цели без открытой зелёной задачи, то есть все состояния, кроме двух зелёных. Итоги не зависят от числа примеров.
+With `withoutGreenStepOnly`, keep goals without an open green task. This includes all states except the two green states. Totals are independent of the number of examples.
 
-Чтение выполнять одним снимком через контекст пользователя, правила доступности взять из `WeeklyReviewStore.GoalDataAsync`, повторения — из общего расчёта `IPlanningWorkReader`. `NoNextStep`, `ActiveGoalsWithoutActiveTasks` и порядок целей в Weekly Review не менять: они отвечают на другой вопрос и уже используются в напоминаниях.
+Read a single snapshot through the user context. Use the access rules from `WeeklyReviewStore.GoalDataAsync` and the shared occurrence calculation from `IPlanningWorkReader`. Preserve `NoNextStep`, `ActiveGoalsWithoutActiveTasks` and goal ordering in Weekly Review. They answer a different question and reminders already rely on them.
 
-Инструмент получают Week Planning и навык `weekly_planning`. Day Work его не получает: в нём обсуждаются задачи дня, а обзор целей относится к неделе. System Analysis и Global Planning сохраняют текущий набор.
+Enable the tool in Week Planning and the `weekly_planning` skill. Leave it out of Day Work, which deals with the day's tasks. Goal overviews belong to weekly planning. System Analysis and Global Planning keep their existing tool sets.
 
 ### 6. Weekly Review
 
-Добавить `classification` в `WeeklyReviewTask` для обычных задач и серий. Значение передавать строкой на каждом транспорте, включая HTTP. На странице показать иконку и подпись из `taskColors.ts` без меню: редактирование остаётся в Tasks и чате. Вынести таблицу иконок из `TaskColorControl`, чтобы не дублировать её. В `/review` добавить подпись после названия по TASK-COLOR-17.
+Add `classification` to `WeeklyReviewTask` for ordinary tasks and series. Send it as a string on every transport, including HTTP. On the page, show the icon and label from `taskColors.ts` without a menu. Editing remains available in Tasks and chat. Extract the icon mapping from `TaskColorControl` to avoid duplication. In `/review`, append the label to the title according to TASK-COLOR-17.
 
 ## Risks / Trade-offs
 
-- Модель может предложить цвет некстати или ошибиться в смысле → группа ограничена, запись требует ответа, живую модель проверяет владелец перед релизом.
-- Модель может записать цвет, не показав группу через `task_color_choice` → код этого не распознает, как и в V1.1. Правило остаётся в инструкции и проверяется диалогами.
-- Дополнительные чтения увеличивают ответ при планировании → один ограниченный запрос, без загрузки при входе в режим. Измерить прирост описаний инструментов и инструкций и указать в PR.
-- После перезапуска сервера память диалога теряется вместе с диалогом → отложенные задачи могут быть предложены снова, явный отказ сохраняется в задаче.
-- Перекраска серии обновляет её версию → ранее полученный `guardToken` устаревает, как в V1.1. После записи цвета в обзоре ассистент заново читает повторения.
+- The model may suggest a color at the wrong time or misunderstand the task. Limit group size, require a reply before saving and have the owner check the live model before release.
+- The model may save a color without presenting a group through `task_color_choice`. As in V1.1, the code cannot detect that case. Keep the rule in the instructions and test it through conversations.
+- Extra reads increase response size during planning. Make one bounded query and avoid loading data when entering a mode. Measure the increase in tool descriptions and instructions and report it in the PR.
+- Restarting the server clears suggestion memory along with the conversation. Deferred tasks may appear again. An explicit opt-out persists on the task.
+- Changing a series color updates its revision and invalidates a previously issued `guardToken`, as in V1.1. After saving a color during review, the assistant reads the occurrences again.
 
 ## Migration Plan
 
-Миграций и настроек нет. Возврат к v2.6.0 безопасен для данных: цвета, сохранённые по предложениям, ничем не отличаются от ручных.
+No migrations or settings are required. Rolling back to v2.6.0 is safe for the data because colors saved through suggestions are indistinguishable from manual selections.
