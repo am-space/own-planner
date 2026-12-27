@@ -2,7 +2,9 @@
 
 The first pilot covers task colors. Use this workflow for that slice and for other changes
 explicitly selected for OpenSpec. Existing plans continue under [docs/AGENTS.md](AGENTS.md).
-There is no need to convert earlier releases.
+The [retrospective plan](backlog/openspec-retrospective-plan.md) proposes documenting existing
+behavior one capability at a time. It covers the current product without reconstructing the
+change history of earlier releases.
 
 ## Run locally
 
