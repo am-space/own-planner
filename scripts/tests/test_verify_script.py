@@ -71,10 +71,19 @@ if "test" in sys.argv:
                 if mode == ("--backend",):
                     expected_frontend = []
                 elif mode == ("--e2e",):
-                    expected_frontend = ["build"]
-                else:
+                    expected_frontend = ["build", "contracts"]
+                elif mode == ("--frontend",):
                     expected_frontend = ["lint", "build"]
+                else:
+                    expected_frontend = ["lint", "build", "contracts"]
                 self.assertEqual(frontend, expected_frontend)
+                if "contracts" in frontend:
+                    self.assertEqual(commands[-1]["args"][-1], "contracts")
+
+    def test_failed_e2e_does_not_export_maps_from_old_contracts(self):
+        result, commands = self.run_verify("--e2e", TEST_EXIT_CODE="2")
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(any("contracts" in c["args"] for c in commands))
 
     def test_failed_or_empty_backend_suite_stops_before_e2e(self):
         for exit_code in ("2", "8"):

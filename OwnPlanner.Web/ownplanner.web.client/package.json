@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "contracts": "node --test scripts/contract-maps.test.mjs && node scripts/contract-maps.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
