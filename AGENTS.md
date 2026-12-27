@@ -152,6 +152,9 @@ change explicitly selected for OpenSpec. Read `openspec/config.yaml` and the rel
 `openspec/specs/` before proposing changes. The issue or direct request explains why.
 Keep acceptance scenarios, design and tasks in `openspec/changes/<name>/`. Review the
 requirements with the author and resolve all `NEEDS CLARIFICATION` markers before coding.
+For new or changed behavior covered by a spec, cite its stable requirement IDs in tests,
+exported HTTP and MCP descriptions, and relevant frontend JSDoc. Follow the
+[traceability conventions](docs/openspec.md#requirement-traceability).
 Verify against requirement IDs, sync specs and archive in the implementation PR.
 Run `openspec validate --all --strict` before and after archive.
 If the issue has a `Plan branch` line, follow

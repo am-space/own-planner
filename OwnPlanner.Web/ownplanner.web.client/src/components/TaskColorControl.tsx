@@ -23,7 +23,10 @@ interface TaskColorControlProps {
   onSelect: (value: TaskClassification) => void;
 }
 
-/** Shows the saved color of a task or series and opens a menu that saves another choice immediately. */
+/**
+ * Shows the saved color of a task or series and opens a menu that saves another choice immediately.
+ * @requirement TASK-COLOR-07
+ */
 export default function TaskColorControl({ taskTitle, value, saving, onSelect }: TaskColorControlProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const menuId = useId();

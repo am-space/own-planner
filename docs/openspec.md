@@ -50,6 +50,25 @@ has cached an older skill list. Git must preserve the relative symlinks in `.cla
 CI runs `openspec validate --all --strict`. It checks structure. An empty project passes.
 Requirement IDs, clarification markers and behavior still need review and tests.
 
+## Requirement traceability
+
+When adding or changing behavior covered by OpenSpec, use the stable ID from the approved
+change or current spec. Cite only the requirements the operation or component implements.
+Leave unrelated legacy behavior untagged. Preserve the IDs when moving code.
+
+| Location | Convention |
+|---|---|
+| HTTP action | Append one bracketed token per ID to `[EndpointDescription("… [TASK-COLOR-03] [TASK-COLOR-08]")]`. |
+| MCP tool | Append the same tokens to the method's `[Description]`. Keep usage instructions first, since the model sees the description. |
+| React and TypeScript | Use one `@requirement TASK-COLOR-07` JSDoc tag per ID on the closest component, handler or declaration. Use `@screen /planner/tasks` on a screen entry point when multiple routes share a page. |
+| Tests | Cite IDs in a comment beside the test or in its name. Verify the observable behavior. |
+
+For example, find `TASK-COLOR-03` in the [task color spec](../openspec/specs/task-colors/spec.md),
+the `selectColor` handler, the classification PUT operation, `taskitem_set_classification`
+and their tests. Check the `description` fields in both [CI exports](testing.md#api-contract-artifacts)
+for the relevant tokens. Plain C# comments alone do not reach those fields. Frontend tags
+live in the TypeScript source and are separate from the two API exports.
+
 ## Hand a change to an implementation agent
 
 The agent may run on another machine and sees only what is on GitHub. The plan does not need

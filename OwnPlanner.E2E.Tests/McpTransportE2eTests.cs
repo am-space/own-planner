@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -16,6 +17,33 @@ namespace OwnPlanner.E2E.Tests;
 [Trait("Category", "E2E")]
 public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory application)
 {
+	[Fact]
+	public async Task Discovery_ExportsMatchingHttpAndStdioToolContracts()
+	{
+		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		timeout.CancelAfter(TimeSpan.FromSeconds(60));
+		var ct = timeout.Token;
+		using var http = CreateHttpClient();
+		var (_, token, _) = await RegisterWithTokenAsync(http, ct);
+		await using var transport = CreateHttpTransport(token);
+		await using var remote = await McpClient.CreateAsync(transport, cancellationToken: ct);
+		await using var local = await McpClient.CreateAsync(CreateStdioTransport(application.TemporaryRoot, "contracts"), cancellationToken: ct);
+
+		var tools = await DiscoverAsync(remote, ct);
+		var stdioTools = await DiscoverAsync(local, ct);
+		tools.Select(t => t.Name).Should().OnlyHaveUniqueItems();
+		tools.Single(t => t.Name == "taskitem_set_classification").Description.Should().Contain("[TASK-COLOR-03]");
+		var document = Catalog(tools);
+		JsonNode.DeepEquals(document, Catalog(stdioTools)).Should().BeTrue("HTTP and stdio must advertise the same tool contracts");
+		await ContractArtifacts.WriteAsync("mcp-tools.json", document, ct);
+
+		static async Task<Tool[]> DiscoverAsync(McpClient client, CancellationToken ct) =>
+			(await client.ListToolsAsync(cancellationToken: ct)).Select(t => t.ProtocolTool).OrderBy(t => t.Name, StringComparer.Ordinal).ToArray();
+
+		static JsonNode Catalog(Tool[] tools) => JsonSerializer.SerializeToNode(new { tools },
+			new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull })!;
+	}
+
 	[Fact]
 	public async Task Http_DiscoveryAndCalls_PreserveContractsAndBearerTenantIsolation()
 	{
