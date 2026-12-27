@@ -11,6 +11,10 @@ Read `AGENTS.md`, the applicable component instructions, `openspec/config.yaml`,
 [the workflow](../../../docs/openspec.md) and the
 [retrospective plan](../../../docs/backlog/openspec-retrospective-plan.md).
 
+Write all project documentation, requirements, scenarios and verification evidence
+in English, even when source material is in another language. Use English for
+GitHub issues, PRs and review comments.
+
 ## Establish what ships
 
 - Read the issue and owner comments. Run `openspec list --json` and
