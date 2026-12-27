@@ -1,43 +1,43 @@
 # Tasks
 
-## 1. Приёмка до реализации
+## 1. Acceptance before implementation
 
-- [x] 1.1 Пройти с автором [текстовые сценарии](specs/task-colors/spec.md) и границы V1.1. Для каждого ID проверить исходные данные, действие и ожидаемый результат без чтения кода. Зафиксировать согласованные правки в спецификации.
-- [x] 1.2 Проверить отсутствие нерешённых вопросов в изменении и выполнить `openspec validate add-task-colors --strict`. Переходить к коду после согласования и успешной проверки.
+- [x] 1.1 Review the [written scenarios](specs/task-colors/spec.md) and V1.1 scope with the author. For each ID, check the inputs, action and expected result without reading code. Record agreed changes in the specification.
+- [x] 1.2 Confirm the change has no unresolved questions and run `openspec validate add-task-colors --strict`. Begin coding after approval and successful validation.
 
-## 2. Модель и данные
+## 2. Model and data
 
-- [x] 2.1 Реализовать четыре состояния, явный выбор, наследование при настройке и смене серии. Покрыть TASK-COLOR-01, TASK-COLOR-03 и TASK-COLOR-08 в TaskItemTests и RecurringTaskItemTests, включая явный отказ, Replace и Resume.
-- [x] 2.2 Добавить снимки для обычной задачи и факта повторения. Проверить TASK-COLOR-09 и TASK-COLOR-10 в Domain.Tests на повторном завершении, открытии, административном закрытии и недопустимых сочетаниях статуса и снимка.
-- [x] 2.3 Обновить отображение TaskItems и TaskOccurrenceFacts, включая чтение и запись фактов. Сгенерировать миграцию CLI для AppDbContext по [дизайну](design.md). Для TASK-COLOR-01 и TASK-COLOR-11 проверить в Infrastructure.Tests чистую БД, обновление со старыми выполнениями, повторную инициализацию и отсутствие изменений AuthDbContext.
-- [x] 2.4 Описать хранение и откат в docs/database-schema.md. Сверить поля и ограничения со сгенерированным SQL, проверить пользовательский экспорт и принадлежность данных двух пользователей для TASK-COLOR-12.
+- [x] 2.1 Implement the four states, explicit selection and inheritance when setting up or changing a series. Cover TASK-COLOR-01, TASK-COLOR-03 and TASK-COLOR-08 in TaskItemTests and RecurringTaskItemTests, including explicit opt-out, Replace and Resume.
+- [x] 2.2 Add snapshots to ordinary tasks and occurrence facts. Check TASK-COLOR-09 and TASK-COLOR-10 in Domain.Tests for repeated completion, reopening, administrative closure and invalid combinations of status and snapshot.
+- [x] 2.3 Update the TaskItems and TaskOccurrenceFacts mappings, including fact reads and writes. Generate the AppDbContext migration using the CLI per the [design](design.md). For TASK-COLOR-01 and TASK-COLOR-11, use Infrastructure.Tests to check a fresh database, an upgrade with older completions, repeated initialization and an unchanged AuthDbContext.
+- [x] 2.4 Document storage and rollback in docs/database-schema.md. Check fields and constraints against generated SQL. For TASK-COLOR-12, verify user export and data ownership across two users.
 
-## 3. Операции и чтение
+## 3. Operations and reads
 
-- [x] 3.1 Расширить прикладные контракты, DTO, XML-документацию и операции создания и выбора цвета. Проверить TASK-COLOR-02, TASK-COLOR-03 и TASK-COLOR-12 в TaskItemServiceTests и TaskItemRepositoryTests, включая несуществующую задачу, корзину, архивный список и старые запросы. Подтвердить, что выбор цвета сохраняет `UpdatedAt` и порядок выдачи.
-- [x] 3.2 Обеспечить согласованное изменение обычной задачи и её снимка. Для TASK-COLOR-03 и TASK-COLOR-09 протестировать завершение, повторное открытие и конкурирующие правки названия, цели и цвета через независимые подключения SQLite.
-- [x] 3.3 Расширить общий путь выполнения повторений и историю. Для TASK-COLOR-08 и TASK-COLOR-10 проверить в Application.Tests и Infrastructure.Tests две даты, повтор запроса, смену серии, исправление пропуска и завершение из Weekly Review. Для TASK-COLOR-03 проверить завершение обычной задачи из открытого обзора после перекраски, для серии — отказ по устаревшему `guardToken` и успех после обновления. Сверить docs/recurring-tasks.md с результатами.
-- [x] 3.4 Добавить фильтр и проекции списка и карточки до подсчёта и пагинации. Проверить TASK-COLOR-04 и TASK-COLOR-08 в PlannerReadServiceTests и PlannerReadStoreTests на совместных фильтрах, пустой странице, 26 совпадениях и одной строке на серию.
+- [x] 3.1 Extend application contracts, DTOs, XML documentation and operations for task creation and color selection. Verify TASK-COLOR-02, TASK-COLOR-03 and TASK-COLOR-12 in TaskItemServiceTests and TaskItemRepositoryTests, including missing tasks, Trash, archived lists and legacy requests. Confirm that selecting a color preserves `UpdatedAt` and result order.
+- [x] 3.2 Keep updates to an ordinary task and its snapshot consistent. For TASK-COLOR-03 and TASK-COLOR-09, test completion, reopening and concurrent title, goal and color changes through independent SQLite connections.
+- [x] 3.3 Extend the shared occurrence completion path and history. For TASK-COLOR-08 and TASK-COLOR-10, check two dates, retries, series changes, correction of a skipped occurrence and completion from Weekly Review in Application.Tests and Infrastructure.Tests. For TASK-COLOR-03, verify that an ordinary task can be completed from an open review after a color change. For a series, verify rejection of a stale `guardToken` and success after refresh. Compare docs/recurring-tasks.md with the results.
+- [x] 3.4 Add the filter and list and card projections before counting and pagination. Check TASK-COLOR-04 and TASK-COLOR-08 in PlannerReadServiceTests and PlannerReadStoreTests with combined filters, an empty page, 26 matches and one row per series.
 
-## 4. HTTP, MCP и чат
+## 4. HTTP, MCP and chat
 
-- [x] 4.1 Расширить PlannerController и добавить защищённое изменение цвета. Для TASK-COLOR-04, TASK-COLOR-07, TASK-COLOR-09 и TASK-COLOR-12 проверить в Web.Server.Tests ответы 200/400/401/404, два сеанса, чтение снимка и совместимость прежних GET.
-- [x] 4.2 Расширить общие MCP-инструменты, компактные ответы и чтение истории. Для TASK-COLOR-02, TASK-COLOR-08, TASK-COLOR-09, TASK-COLOR-10 и TASK-COLOR-11 проверить схемы, строковые значения, отсутствие исторических данных и обработку ошибок в Mcp.Tools.Tests. Сопоставить in-process, HTTP MCP и stdio, собрать консоль и оба хоста.
-- [x] 4.3 Подключить явную команду в разрешённых режимах. Для TASK-COLOR-01, TASK-COLOR-02 и TASK-COLOR-12 проверить быстрый ввод, выбор без цели, отсутствие записи при обсуждении и запреты режимов на детерминированных диалогах. Проверить делегированное планирование: явный цвет передан, без указания цвета сохраняется Undecided, режим предложения и чужая область отклоняют запись. Обновить ModePermissionSnapshotTests. Сверить docs/ai-integration.md с реальными схемами и правами.
+- [x] 4.1 Extend PlannerController and add a protected color update. For TASK-COLOR-04, TASK-COLOR-07, TASK-COLOR-09 and TASK-COLOR-12, check 200/400/401/404 responses, two sessions, snapshot reads and compatibility with existing GET requests in Web.Server.Tests.
+- [x] 4.2 Extend shared MCP tools, compact responses and history reads. For TASK-COLOR-02, TASK-COLOR-08, TASK-COLOR-09, TASK-COLOR-10 and TASK-COLOR-11, check schemas, string values, missing historical data and error handling in Mcp.Tools.Tests. Compare in-process, HTTP MCP and stdio behavior. Build the console and both hosts.
+- [x] 4.3 Enable the explicit command in permitted modes. For TASK-COLOR-01, TASK-COLOR-02 and TASK-COLOR-12, use deterministic conversations to check quick capture, selection without a goal, discussion without writes and mode restrictions. Verify that delegated planning passes an explicit color, defaults to Undecided when omitted and rejects writes in proposal mode or outside the permitted scope. Update ModePermissionSnapshotTests. Compare docs/ai-integration.md with actual schemas and permissions.
 
-## 5. Интерфейс Tasks
+## 5. Tasks interface
 
-- [x] 5.1 Обновить типы и API-клиент, фильтр и URL. Для TASK-COLOR-04 проверить в PlannerWorkspaceE2eTests прямую ссылку, смену фильтра, последнюю страницу и раздельную выдачу двух состояний без цвета.
-- [x] 5.2 Встроить общий индикатор в строку и карточку. Для TASK-COLOR-07 проверить мышь, касание, клавиатуру, подписи Undecided, Green, Red и Not classified, узкий экран, закрытие без записи, ошибку и обновление результатов. Выполнить `./scripts/verify.sh --frontend`.
-- [x] 5.3 Уточнить границы редактирования в docs/planner-workspace.md. Воспроизвести по инструкции смену цвета в обоих местах и проверить, что остальные поля остаются без изменений.
+- [x] 5.1 Update types, the API client, the filter and the URL. For TASK-COLOR-04, verify deep links, filter changes, the last page and separate results for the two states without a color in PlannerWorkspaceE2eTests.
+- [x] 5.2 Integrate the shared indicator into rows and cards. For TASK-COLOR-07, check mouse, touch, keyboard, the labels Undecided, Green, Red and Not classified, a narrow screen, dismissal without saving, errors and result refresh. Run `./scripts/verify.sh --frontend`.
+- [x] 5.3 Clarify editing boundaries in docs/planner-workspace.md. Follow the instructions to change color in both places and verify that other fields remain unchanged.
 
-## 6. Сквозная проверка
+## 6. End-to-end verification
 
-- [x] 6.1 Проверить двумя пользователями создание через MCP, изменение из Tasks, завершение, смену цели и чтение снимка через другой транспорт. Для TASK-COLOR-02, TASK-COLOR-03, TASK-COLOR-09, TASK-COLOR-10 и TASK-COLOR-12 приложить результаты, включая отказ второму пользователю.
-- [x] 6.2 Подготовить ADR для долговременного решения о снимках и обновить docs/README.md. Сверить решение с фактической миграцией и путями завершения, проверить ссылки и `git diff --check`.
-- [x] 6.3 Выполнить `./scripts/setup.sh` и `./scripts/verify.sh --all`. Проверить изменение через `openspec-verify-change` и `openspec validate --all --strict`. Для каждого ID указать тест или ручное свидетельство и отметить оставшиеся ограничения.
+- [x] 6.1 Use two users to verify creation through MCP, editing in Tasks, completion, goal changes and snapshot reads through another transport. Attach results for TASK-COLOR-02, TASK-COLOR-03, TASK-COLOR-09, TASK-COLOR-10 and TASK-COLOR-12, including denial of access to the second user.
+- [x] 6.2 Prepare an ADR for the long-term snapshot decision and update docs/README.md. Compare the decision with the actual migration and completion paths, check links and run `git diff --check`.
+- [x] 6.3 Run `./scripts/setup.sh` and `./scripts/verify.sh --all`. Verify the change with `openspec-verify-change` and `openspec validate --all --strict`. Identify a test or manual evidence for each ID and record remaining limitations.
 
 ## Workflow follow-up
 
-- После проверки синхронизировать task-colors и архивировать изменение в PR реализации. Указать в ADR статус Accepted для слияния.
-- В оглавлении и бэклоге заменить ссылки на изменение ссылкой на действующую спецификацию. Проверить ссылки внутри архива и повторить строгую валидацию.
+- After verification, sync task-colors and archive the change in the implementation PR. Set the ADR status to Accepted for merge.
+- Replace links to the change in the index and backlog with links to the current specification. Check links within the archive and repeat strict validation.

@@ -1,79 +1,79 @@
-# Версия 2. Цели развития и поддержания
+# Version 2. Development and maintenance goals
 
 **Status:** Backlog
 
-## Зачем это нужно
+## Motivation
 
-После появления [планирования по цветам задач](task-colors-plan.md) и
-[аналитики выполнений](task-color-analytics-plan.md) пользователь хочет получать разные
-рекомендации для целей «Запустить платную версию OwnPlanner» и «Обеспечивать доступность
-OwnPlanner». Для первой полезно найти следующий шаг к запуску. Для второй важнее проверить,
-нет ли просроченных обязательств и что требует внимания в ближайшее время.
+With [task color planning](task-colors-plan.md) and
+[completion analytics](task-color-analytics-plan.md) in place, the user wants different
+recommendations for “Launch a paid version of OwnPlanner” and “Keep OwnPlanner available.”
+For the first goal, it helps to identify the next step toward launch. For the second,
+it matters more to check for overdue commitments and work that needs attention soon.
 
-## Как пользователь задаёт тип цели
+## How users set a goal type
 
-Через чат или MCP пользователь может выбрать тип при создании цели, изменить его позднее или снять.
-Тип виден в списке и карточке цели. В Goals можно отфильтровать цели по типу.
-Изначально у всех существующих целей тип не указан.
+Through chat or MCP, users can set the type when creating a goal, change it later or clear it.
+The list and goal card show the type. Users can filter by type in Goals.
+All existing goals initially have no type.
 
-| Тип | Что хочет пользователь | Главный вопрос при обзоре |
+| Type | User intent | Main review question |
 |---|---|---|
-| Развитие | Достичь нового результата | Какой следующий шаг я сделаю и когда? |
-| Поддержание | Сохранить достигнутый уровень | Что требует внимания, чтобы сохранить результат? |
-| Не указан | Пока не выбирать тип | Какие задачи открыты и что уже сделано? |
+| Development | Achieve a new result | What step will I take next, and when? |
+| Maintenance | Maintain the level already achieved | What needs attention to maintain this result? |
+| Unspecified | Defer the choice of type | Which tasks are open and what have I already done? |
 
-Тип цели и цвет задачи выбираются независимо. У цели поддержания может быть зелёная
-задача «Автоматизировать продление сертификатов», а у цели развития — красная
-«Продлить домен». Изменение типа сохраняет все связи, цвета, сроки, статус и метрику цели.
+Goal type and task color are independent choices. A maintenance goal can have a green
+task such as “Automate certificate renewal,” and a development goal can have a red task
+such as “Renew the domain.” Changing the type preserves all links, colors, deadlines,
+goal status and the goal's metric.
 
-## Планирование и обзор
+## Planning and review
 
-### Цели развития
+### Development goals
 
-Карточка цели показывает дату последнего выполненного зелёного шага и открытые зелёные
-задачи. При планировании недели ассистент определяет, есть ли среди них задача в фокусе недели.
+The goal card shows the date of the most recently completed green step and the open green
+tasks. During weekly planning, the assistant checks whether any of them are in focus for the week.
 
-- Если открытых зелёных задач нет, ассистент предлагает сформулировать конкретное действие.
-- Если они есть, но ни одна не запланирована на неделю, предлагает выбрать задачу и дату.
-- Если шаг уже в плане, показывает его и не предлагает дубликат.
+- If there are no open green tasks, the assistant suggests defining a concrete action.
+- If there are open green tasks but none are scheduled for the week, it suggests choosing a task and date.
+- If a step is already planned, it shows the step and avoids suggesting a duplicate.
 
-В Reflection пользователь видит, по каким целям за период выполнялись только красные
-задачи, а по каким нет выполненных задач вообще. Если есть задачи без решения или с явным отказом, отчёт
-показывает их отдельно и не объявляет всю работу красной.
+In Reflection, users see which goals had only red tasks completed during the period and which
+had no completions at all. The report shows Undecided tasks and explicit opt-outs separately.
+When either is present, it avoids describing all work as red.
 
-### Цели поддержания
+### Maintenance goals
 
-Карточка цели и обзор недели показывают открытые просроченные красные задачи, красные
-задачи со сроком в выбранной неделе и открытые красные задачи без срока. Просроченная задача со сроком
-внутри недели показывается один раз в группе просроченных. Наличие зелёных задач
-необязательно. Общие напоминания о дедлайнах сохраняются для задач любого цвета.
+The goal card and weekly review show open overdue red tasks, red tasks due in the selected
+week and open red tasks without a deadline. An overdue task due within the week appears
+once in the overdue group. Green tasks are optional. General deadline reminders continue
+to apply to tasks of any color.
 
-В Reflection ассистент показывает выполненные за период задачи и отдельно перечисляет
-обязательства, просроченные на момент обзора. Если у цели нет просроченных задач,
-пользователь видит именно этот факт. Для оценки состояния сервиса по-прежнему нужны
-данные о его доступности.
+In Reflection, the assistant shows tasks completed during the period and separately lists
+commitments overdue at the time of review. If the goal has no overdue tasks, the user
+sees that explicitly. Assessing service health still requires availability data.
 
-### Цели без типа и задачи без цели
+### Goals without a type and tasks without a goal
 
-Для целей без типа сохраняются сводки и доступный по запросу поиск из первой версии.
-Ассистент не применяет к ним рекомендации для конкретного типа. Приостановленные, достигнутые
-и отменённые цели исключены из предложений по планированию.
+Goals without a type retain the summaries and on-demand search from the first version.
+The assistant skips type-specific recommendations for these goals. Paused, achieved and
+cancelled goals are excluded from planning suggestions.
 
-По запросу пользователь может разобрать зелёные задачи без цели. Если несколько задач
-связаны общей темой, ассистент предлагает подходящую существующую цель или формулировку
-новой. Пользователь выбирает, какие задачи связать, либо оставляет их самостоятельными.
+Users can ask to review green tasks without a goal. If several tasks share a theme,
+the assistant suggests a suitable existing goal or wording for a new one. The user
+chooses which tasks to link or leaves them independent.
 
-## Сценарии приёмки
+## Acceptance scenarios
 
-| Дано и действие | Ожидаемый результат |
+| Given and action | Expected result |
 |---|---|
-| У двух активных целей разных типов есть только красные задачи | Предложение выбрать зелёный шаг появляется только для цели развития |
-| Зелёный шаг цели развития назначен на среду выбранной недели | В обзоре видны задача и дата. Ассистент не предлагает повторно включить её в план |
-| У цели поддержания одна просроченная красная задача, одна со сроком в конце недели и одна без срока | Пользователь видит три разные задачи в соответствующих группах, без повторов и ложной просрочки |
-| Пользователь меняет тип цели с развития на поддержание | Следующий обзор учитывает новый тип. Состав и цвета задач, метрика и статус цели остаются прежними |
-| У активной цели без типа нет открытых зелёных задач | Цель видна в общем поиске по запросу. Ассистент не предлагает зелёный шаг автоматически |
-| Пользователь отклонил предложение объединить три зелёные задачи без цели | Новая цель не создана, задачи остались без привязки |
+| Two active goals of different types have only red tasks | The assistant suggests choosing a green step only for the development goal |
+| A development goal's green step is scheduled for Wednesday of the selected week | The review shows the task and date. The assistant does not suggest scheduling it again |
+| A maintenance goal has one overdue red task, one due at the end of the week and one without a deadline | The user sees three distinct tasks in the appropriate groups, without duplicates or false overdue flags |
+| The user changes a goal from development to maintenance | The next review uses the new type. The tasks, their colors, the goal metric and status stay the same |
+| An active goal without a type has no open green tasks | The goal appears in general searches on request. The assistant does not automatically suggest a green step |
+| The user declines a suggestion to group three green tasks without a goal | No goal is created and the tasks remain unlinked |
 
-Версия 2 не вводит рейтинг продуктивности, обязательную долю зелёных задач или
-автоматическое достижение цели. Выводы о многократных переносах потребуют отдельной
-истории изменений дат фокуса.
+Version 2 introduces no productivity score, required proportion of green tasks or
+automatic goal achievement. Drawing conclusions about repeated rescheduling would
+require a separate history of focus date changes.
