@@ -31,7 +31,8 @@ describe.
 
 The [OpenSpec pilot](openspec.md) delivered task colors, V1.1. Its current behavior is in the
 [task colors specification](../openspec/specs/task-colors/spec.md); the original plan is
-[archived](../openspec/changes/archive/2026-12-26-add-task-colors/proposal.md). Pilot changes use
+[archived](../openspec/changes/archive/2026-12-26-add-task-colors/proposal.md). The active change is
+[task color suggestions, V1.2](../openspec/changes/suggest-task-colors/proposal.md). Pilot changes use
 [`openspec/changes/`](../openspec/changes/) and publish current behavior in
 [`openspec/specs/`](../openspec/specs/). The plan lifecycle below covers other work.
 
@@ -41,7 +42,6 @@ No active implementation plans are currently listed.
 
 Potential work without an implementation commitment lives in `backlog/`:
 
-- [Task colors, V1.2](backlog/task-colors-plan.md) — suggest classifications during planning and find the next green step.
 - [Task color analytics, V1.3](backlog/task-color-analytics-plan.md) — review activity by goal and correct historical classifications.
 - [Goal types, V2](backlog/goal-types-plan.md) — tailor planning and reflection to development and maintenance goals.
 
