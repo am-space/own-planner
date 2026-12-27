@@ -86,6 +86,7 @@ export default function PlannerPage({ section }: PlannerPageProps) {
   );
 }
 
+/** @screen /planner/tasks */
 function TaskBrowser({
   filterOptions,
   filterOptionsError,
@@ -100,6 +101,7 @@ function TaskBrowser({
   const taskListId = searchParams.get('taskListId') ?? '';
   const contextId = searchParams.get('contextId') ?? '';
   const goalId = searchParams.get('goalId') ?? '';
+  /** @requirement TASK-COLOR-04 */
   const classification = readCanonicalQueryValue<TaskClassification | ''>(searchParams, 'classification', taskColorOptions, '');
   const selected = searchParams.get('selected');
   const offset = readOffset(searchParams);
@@ -187,6 +189,11 @@ function TaskBrowser({
   };
   const hasFilters = Boolean(search || status !== 'Open' || important || taskListId || contextId || goalId || classification);
 
+  /**
+   * Apply only the confirmed classification to the row and inspector.
+   * @requirement TASK-COLOR-03
+   * @requirement TASK-COLOR-07
+   */
   const selectColor = async (id: string, value: TaskClassification) => {
     if (savingRef.current.has(id)) return;
     savingRef.current.add(id);

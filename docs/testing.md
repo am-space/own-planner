@@ -25,6 +25,22 @@ The E2E results file is written to `TestResults/E2E/e2e.trx`. On a browser-test 
 screenshot, Playwright trace, and current E2E server log are retained in the same gitignored
 directory and uploaded by CI. Passing tests discard their traces and screenshots.
 
+## API contract artifacts
+
+After E2E verification, download `api-contracts` from the GitHub Actions run. To generate the
+same files locally, run `./scripts/verify.sh --e2e` or `./scripts/verify.sh --all` after setup.
+Both write to the gitignored `TestResults/Contracts/` directory.
+
+| File | Source and scope |
+|---|---|
+| `openapi.json` | The Development host's `/openapi/v1.json`, including development routes. The temporary server URL is replaced with `/`. |
+| `mcp-tools.json` | The `tools` array from authenticated MCP discovery, sorted by name. E2E compares the full HTTP and stdio definitions before export. |
+
+CI checks both files are nonempty and uploads only these two files. The exports reflect the
+metadata advertised by the hosts. Missing response schemas, permissions or examples cannot
+be inferred from them. See [requirement traceability](openspec.md#requirement-traceability)
+for how to find spec IDs in descriptions.
+
 ## .NET runner and focused tests
 
 `global.json` selects MTP through the .NET 10 SDK. All seven test projects enable

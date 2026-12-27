@@ -103,6 +103,20 @@ jobs:
       - name: Verify E2E
         run: ./scripts/verify.sh --e2e
 
+      - name: Check generated API contracts
+        run: |
+          test -s TestResults/Contracts/openapi.json
+          test -s TestResults/Contracts/mcp-tools.json
+
+      - name: Upload API contracts
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-contracts
+          path: |
+            TestResults/Contracts/openapi.json
+            TestResults/Contracts/mcp-tools.json
+          if-no-files-found: error
+
       - name: Upload E2E failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
