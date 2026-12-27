@@ -61,13 +61,24 @@ Leave unrelated legacy behavior untagged. Preserve the IDs when moving code.
 | HTTP action | Append one bracketed token per ID to `[EndpointDescription("… [TASK-COLOR-03] [TASK-COLOR-08]")]`. |
 | MCP tool | Append the same tokens to the method's `[Description]`. Keep usage instructions first, since the model sees the description. |
 | React and TypeScript | Use one `@requirement TASK-COLOR-07` JSDoc tag per ID on the closest component, handler or declaration. Use `@screen /planner/tasks` on a screen entry point when multiple routes share a page. |
-| Tests | Cite IDs in a comment beside the test or in its name. Verify the observable behavior. |
+| Tests | Use a `// TASK-COLOR-03` comment beside the test or a method name such as `TASK_COLOR_03_SavesOnlyColor`. Verify the observable behavior. |
 
 For example, find `TASK-COLOR-03` in the [task color spec](../openspec/specs/task-colors/spec.md),
 the `selectColor` handler, the classification PUT operation, `taskitem_set_classification`
-and their tests. Check the `description` fields in both [CI exports](testing.md#api-contract-artifacts)
-for the relevant tokens. Plain C# comments alone do not reach those fields. Frontend tags
-live in the TypeScript source and are separate from the two API exports.
+and their tests. Check the `description` fields in the [HTTP and MCP exports](testing.md#api-contract-artifacts)
+for the relevant tokens. Plain C# comments alone do not reach those fields.
+
+The frontend map follows static JSX components from literal routes in `App.tsx`. For a page
+shared by multiple routes, tag each relevant section's entry function with `@screen`.
+Place `@requirement` on a named function, method or individual variable declaration.
+Unreachable annotations appear in `unassigned` and have a null route in the matrix.
+Runtime navigation and arbitrary function calls are outside this static analysis.
+
+The matrix indexes `openspec/specs/*/spec.md` and skips archived and proposed changes.
+Use IDs in the form `TASK-COLOR-03` (uppercase prefix and numeric suffix). Duplicate IDs
+are ambiguous and stop generation. References without a current spec appear in
+`unresolved`. Test links come from line comments in `OwnPlanner.*.Tests` C# files
+and matching IDs in public test method names. Each link points to a source line.
 
 ## Hand a change to an implementation agent
 

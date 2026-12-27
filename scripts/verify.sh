@@ -13,7 +13,7 @@ Usage: scripts/verify.sh [--all|--backend|--frontend|--e2e]
   --all       Verify the frontend, backend, and E2E suite (default).
   --backend   Build and test the .NET solution, excluding browser deployment tests.
   --frontend  Lint and build the frontend.
-  --e2e       Build the frontend and run the Playwright E2E suite.
+  --e2e       Build the frontend, run E2E tests and export contracts and traceability.
 
 Run scripts/setup.sh first to install and restore dependencies.
 EOF
@@ -93,6 +93,9 @@ verify_e2e() {
   dotnet test --project "$REPO_ROOT/OwnPlanner.E2E.Tests/OwnPlanner.E2E.Tests.csproj" \
     --no-build --no-restore -c Release --filter-trait "Category=E2E" \
     --report-xunit-trx --report-xunit-trx-filename e2e.trx --results-directory "$REPO_ROOT/TestResults/E2E"
+
+  echo "Generating frontend and requirement maps..."
+  npm --prefix "$FRONTEND_DIR" run contracts
 }
 
 case "$selection" in
