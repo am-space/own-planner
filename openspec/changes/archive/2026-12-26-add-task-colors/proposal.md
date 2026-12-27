@@ -2,27 +2,27 @@
 
 ## Why
 
-По прямому запросу владельца OwnPlanner в V1.1 пользователь различает задачи, которые приближают его к желаемому результату, и задачи, которые сохраняют достигнутое. Чтобы будущие отчёты отражали выполненную работу, цвет и привязку к цели нужно сохранять уже сейчас, при каждом выполнении.
+At the OwnPlanner owner's request, V1.1 lets users distinguish tasks that move them toward a desired outcome from tasks that maintain what they have achieved. To ensure future reports reflect the work performed, we need to start recording the color and goal link at each completion now.
 
 ## What Changes
 
-- Ввести четыре состояния задачи. Зелёная помогает продвинуться, красная помогает избежать потери. «Не определено» оставляет решение на потом, «Без классификации» фиксирует осознанный отказ.
-- Позволить выбрать состояние в строке и карточке Tasks, через MCP и по прямой просьбе в чате. Быстрая запись остаётся без дополнительных вопросов.
-- Фильтровать Tasks по текущему состоянию вместе с существующими фильтрами.
-- Использовать один цвет для всей серии. При изменении расписания следующая серия наследует текущее состояние предыдущей.
-- При выполнении обычной задачи или отдельного повторения сохранять цвет и цель. Повторное открытие обычной задачи сбрасывает снимок. Последующие правки текущих свойств сохраняют историю.
-- Ограничить V1.1 ручным выбором и сохранением данных. Снимок доступен через HTTP, MCP и чат, в карточке Tasks он не показан. Предложения AI и анализ активных целей относятся к V1.2. Аналитика, работа с историей в Reflection и статистика в Goals относятся к V1.3. Типы целей остаются в V2.
+- Introduce four task states. Green helps the user make progress, Red helps prevent a loss, Undecided defers the decision and Not classified records an explicit opt-out.
+- Let users select a state in a task row or card in Tasks, through MCP or by explicit request in chat. Keep quick capture free of extra questions.
+- Filter Tasks by current state alongside the existing filters.
+- Use one color for the entire series. When the schedule changes, the successor inherits the previous series' current state.
+- Record the color and goal when an ordinary task or individual occurrence is completed. Reopening an ordinary task clears the snapshot. Later edits to current properties preserve history.
+- Limit V1.1 to manual selection and data capture. The snapshot is available through HTTP, MCP and chat. The Tasks card omits it. V1.2 covers AI suggestions and analysis of active goals. V1.3 covers analytics, working with history in Reflection and statistics in Goals. Goal types remain in V2.
 
-В исходном плане пилота два сценария относились к целям. Сохраняем их номера в бэклоге. TASK-COLOR-06 относится к поиску следующего шага в V1.2, TASK-COLOR-05 — к счётчикам и переходам из Goals в V1.3.
+The original pilot plan included two goal scenarios. Keep their IDs in the backlog. TASK-COLOR-06 covers finding the next step in V1.2. TASK-COLOR-05 covers counts and navigation from Goals in V1.3.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `task-colors`: [классификация задач, наследование и снимки выполнения](specs/task-colors/spec.md).
+- `task-colors` covers [task classification, inheritance and completion snapshots](specs/task-colors/spec.md).
 
 ### Modified Capabilities
 
 ## Impact
 
-Изменятся модель задач и фактов повторения, прикладные операции, пользовательская SQLite-база, чтение планировщика, HTTP, общие MCP-инструменты, чат и React-экран Tasks. Понадобятся миграция пользовательских данных, совместимые расширения контрактов и проверки всех путей выполнения, включая Weekly Review. Существующие отчёты сохраняют прежние правила до отдельного изменения.
+This change affects the task and occurrence fact models, application operations, the per-user SQLite database, planner reads, HTTP, shared MCP tools, chat and the React Tasks screen. It requires a user data migration, compatible contract extensions and checks of all completion paths, including Weekly Review. Existing reports retain their current rules until a separate change.

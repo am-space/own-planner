@@ -1,55 +1,55 @@
-# V1.3. Аналитика и исправление исторической классификации
+# V1.3. Analytics and corrections to historical classifications
 
 **Status:** Backlog
 
-Опирается на [снимки V1.1](../../openspec/specs/task-colors/spec.md) и [правила предложений V1.2](../../openspec/changes/suggest-task-colors/specs/task-colors/spec.md). Пользователь видит аналитику в чате Reflection и карточках Goals. Отдельный дашборд в V1 не входит.
+This plan builds on [V1.1 snapshots](../../openspec/specs/task-colors/spec.md) and [V1.2 suggestion rules](../../openspec/changes/suggest-task-colors/specs/task-colors/spec.md). Users see analytics in Reflection chat and on goal cards in Goals. A separate dashboard is outside V1.
 
-## Карточка цели
+## Goal card
 
-В каждой строке показывать четыре группы — «Зелёная», «Красная», «Не определено», «Без классификации» — и итог. Если есть старые выполнения без снимка, показывать их отдельно как «Нет данных». Пометка относится только к истории выполнения.
+Each row shows a total and counts for Green, Red, Undecided and Not classified. Show older completions without snapshots separately as “No data.” This label applies only to completion history.
 
-| Строка | Что считаем |
+| Row | What to count |
 |---|---|
-| Открытые задачи | Все доступные незавершённые задачи этой цели с текущим цветом, вне зависимости от периода. Одна открытая серия даёт одну строку |
-| Текущая неделя | Выполнения с начала недели до момента просмотра |
-| Предыдущая неделя | Выполнения за полную предыдущую календарную неделю |
-| Текущий месяц | Выполнения с начала месяца до момента просмотра |
-| Предыдущий месяц | Выполнения за полный предыдущий календарный месяц |
+| Open tasks | All accessible unfinished tasks for this goal by current color, regardless of period. Each open series contributes one entry |
+| Current week | Completions from the start of the week up to the time of viewing |
+| Previous week | Completions during the entire previous calendar week |
+| Current month | Completions from the start of the month up to the time of viewing |
+| Previous month | Completions during the entire previous calendar month |
 
-Использовать часовой пояс и начало недели из общего календаря пользователя. Начало каждого периода включается. Конец предыдущего периода совпадает с началом текущего и исключается. Одно выполнение может быть видно и в неделе, и в месяце. Эти строки не суммируются.
+Use the time zone and start of week from the user's shared calendar. Include the start of each period. Exclude the end of the previous period, which coincides with the start of the current one. A completion may appear in both a weekly and a monthly row. Do not add these rows together.
 
-Показать дату последнего зелёного выполнения по цели за всё доступное время либо «Нет данных». По нажатию на число открывать соответствующие записи. Открытые задачи используют текущие поля. Для исторической строки показывать именно выполнения с соответствующими снимками, включая отдельные повторения. Обычный фильтр Tasks по текущему цвету может дать другой результат. Число и полная выдача по переходу должны совпадать, включая правила доступности и исключения архивных списков.
+Show the date of the goal's most recent green completion across all available history, or “No data.” Selecting a count opens the matching records. Open tasks use current fields. For historical rows, show the actual completions with matching snapshots, including individual occurrences. The ordinary Tasks filter uses current color and may return different results. The count must match the full set of records opened from it, including access rules and archived list exclusions.
 
 ## Reflection
 
-- За выбранный пользователем период показывать количество и долю выполнений каждого состояния в общем итоге, затем распределение по активным целям. Выделить «Без цели» и отдельно показать вклад остальных целей и отсутствующих исторических данных, чтобы итог можно было сверить. Для пустого периода сообщить, что выполнений нет, без деления на ноль.
-- Для каждой активной цели доступна дата последнего зелёного выполнения за всё доступное время. Отдельно различать отсутствие выполнений, только красные среди классифицированных и неполные данные. Если часть задач не классифицирована, не объявлять всю работу красной.
-- До [V2](goal-types-plan.md) обсуждать все активные цели по общим правилам. Можно предложить зелёный шаг на будущую неделю. Не создавать задачу и не менять фокус без явного согласия. Приостановленные, достигнутые и отменённые цели исключить из рекомендаций.
-- Количество выполнений характеризует активность. Из него нельзя вывести долю времени, прогресс метрики или процент достижения цели. Нормы зелёных задач нет.
+- For the selected period, show the count and share of all completions for each state, followed by a breakdown by active goal. Show “No goal” separately and account for other goals and missing historical data so the user can reconcile the total. For an empty period, report that there were no completions and avoid division by zero.
+- For each active goal, make the latest green completion date available across all recorded history. Distinguish no completions, only red among classified completions and incomplete data. If some tasks lack a classification, avoid describing all work as red.
+- Until [V2](goal-types-plan.md), discuss all active goals under the same rules. The assistant may suggest a green step for next week. Creating a task or changing focus requires explicit consent. Exclude paused, achieved and cancelled goals from recommendations.
+- Completion counts measure activity. They cannot establish the share of time spent, progress on a metric or the percentage of a goal achieved. There is no target proportion of green tasks.
 
-## Источник данных
+## Data source
 
-Для выполнений использовать фактическое время, исторический цвет и привязку к цели из снимка. Открытые задачи опираются на текущие значения. Учитывать доступные данные пользователя вне корзины и архивных списков. Для обычной задачи учитывается последнее действующее выполнение. Для серии учитывать каждое выполненное повторение отдельно, включая выполненное в другой день. Пропуск, отмена и закрытие серии не являются выполнениями.
+For completions, use the actual completion time and the historical color and goal link from the snapshot. Open tasks use current values. Include accessible user data outside Trash and archived lists. For an ordinary task, count the latest completion that is still in effect. For a series, count each completed occurrence separately, including work done on a different day. Skipping, cancellation and series closure do not count as completions.
 
-Изменение текущей цели или цвета не переписывает результат. Если историческая цель недоступна, не переносить выполнение к текущей цели. Старые записи без снимка нельзя автоматически считать неопределёнными или не связанными с целью. Не восстанавливать исторические связи из текущих полей.
+Changing the current goal or color leaves the recorded result intact. If the historical goal is unavailable, keep the completion separate from the current goal. Never automatically treat older records without snapshots as Undecided or as having no goal. Never infer historical links from current fields.
 
-## Явное исправление
+## Explicit corrections
 
-В карточке выполненной задачи предусмотреть действие «Изменить классификацию выполнения». Для повторения показывать серию и исходную дату. Изменять только исторический цвет выбранного выполнения. Сохранять время, историческую цель, текущую классификацию задачи или серии и остальные повторения. После исправления обновлять статистику и дату последнего зелёного выполнения.
+Provide a “Change completion classification” action on the completed task card. For an occurrence, show the series and original date. Change only the selected completion's historical color. Preserve its time, historical goal, current task or series classification and all other occurrences. Refresh statistics and the latest green completion date after the correction.
 
-При подведении итогов Reflection самостоятельно предлагает классифицировать выполнения со снимком «Не определено». При отсутствии подходящих записей пропускать предложение. Учитывать содержание задачи и доступные сведения об исторической цели. Если контекста мало, оставлять решение пользователю. Уважать явный отказ. Применять [правила памяти диалога](../../openspec/changes/suggest-task-colors/specs/task-colors/spec.md) (TASK-COLOR-15) отдельно для каждого выполнения. Для обычной задачи учитывать время нового выполнения после повторного открытия, для повторения — серию и исходную дату.
+During a review, Reflection proactively suggests classifications for completions whose snapshots say Undecided. Skip the suggestion when there are no eligible records. Consider the task content and available information about the historical goal. Leave the decision to the user when context is insufficient. Respect explicit opt-outs. Apply the [conversation memory rules](../../openspec/changes/suggest-task-colors/specs/task-colors/spec.md) (TASK-COLOR-15) separately to each completion. For an ordinary task completed again after reopening, use the new completion time. For an occurrence, use its series and original date.
 
-Пользователь может подтвердить всю показанную группу, исправить отдельные варианты или отложить разбор. Только подтверждённое историческое изменение пересчитывает отчёт. Если задачу уже открыли заново, выполнение заменили или исправили в другом окне, не применять устаревшее предложение к новому результату.
+The user can confirm the entire group shown, correct individual suggestions or defer the review. Recalculate the report only after the user confirms a historical change. If the task has been reopened or the completion has been replaced or corrected in another window, never apply a stale suggestion to the new result.
 
-## Сценарии приёмки
+## Acceptance scenarios
 
-| Дано и действие | Ожидаемый результат |
+| Given and action | Expected result |
 |---|---|
-| TASK-COLOR-05. У цели есть по одной открытой задаче каждого состояния и пятая в архивном списке | В каждой из четырёх групп видна одна задача. При переходе в каждую группу результат совпадает со счётчиком |
-| Зелёную задачу цели A выполнили, перекрасили и перенесли в B | В исторической строке A и при переходе из неё остаётся зелёное выполнение. В B оно не появляется |
-| Задачу открыли заново и завершили как красную с другой целью | Первое выполнение исчезает. Учитывается только новое время, цвет и цель |
-| Пятничное повторение выполнено в понедельник после границы недели | Оно попадает в неделю понедельника. Закрытие серии не добавляет выполнение |
-| Пользователь исправил цвет одного из двух выполнений серии | Изменились затронутые итоги недели и месяца. Цвет серии, другое выполнение, время и историческая цель сохранены |
-| В Reflection есть неопределённое выполнение, явный отказ и старая запись без снимка | AI предлагает только первое. До подтверждения отчёт не меняется. Старые неизвестные данные показаны отдельно |
-| Граница месяца приходится на середину недели | Учитываются календарные границы пользователя. За предыдущий месяц показан полный месяц, за текущий — только прошедшая часть |
-| За период нет выполнений | В карточке нули, в Reflection сообщение об отсутствии выполнений. Последний зелёный шаг до периода остаётся видимым |
+| TASK-COLOR-05. A goal has one open task in each state and a fifth task in an archived list | Each of the four groups shows one task. Opening each group returns the count shown |
+| A green task for goal A is completed, recolored and moved to B | Goal A's historical row and the records opened from it retain the green completion. It does not appear under B |
+| A task is reopened and completed as red under a different goal | The first completion disappears. Only the new time, color and goal count |
+| Friday's occurrence is completed on Monday across a week boundary | It counts toward the week containing Monday. Closing the series adds no completion |
+| The user corrects the color of one of two completions in a series | The affected weekly and monthly totals change. The series color, other completion, time and historical goal remain intact |
+| Reflection has an Undecided completion, an explicit opt-out and an older record without a snapshot | AI suggests a classification only for the first. The report stays unchanged until confirmation. Unknown historical data appears separately |
+| The month changes in the middle of a week | The user's calendar boundaries apply. The previous month covers the full month and the current month covers only the elapsed portion |
+| There are no completions in the period | The card shows zeros and Reflection reports no completions. The latest green step before the period remains visible |

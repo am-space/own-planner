@@ -42,6 +42,7 @@ No active implementation plans are currently listed.
 
 Potential work without an implementation commitment lives in `backlog/`:
 
+- [OpenSpec retrospective plan](backlog/openspec-retrospective-plan.md) — document existing behavior in small, verifiable sections, starting with ordinary tasks.
 - [Task color analytics, V1.3](backlog/task-color-analytics-plan.md) — review activity by goal and correct historical classifications.
 - [Goal types, V2](backlog/goal-types-plan.md) — tailor planning and reflection to development and maintenance goals.
 

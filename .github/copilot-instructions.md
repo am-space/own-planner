@@ -34,6 +34,8 @@ For more details on the system's design, please refer to the following documents
 - Keep unrelated staged or working-tree changes out of task commits.
 - Do not introduce placeholder comments, TODO-only implementations, or incomplete code.
 - Avoid breaking public contracts unless explicitly requested.
+- For behavior covered by OpenSpec, follow [requirement traceability](../docs/openspec.md#requirement-traceability)
+  in tests, HTTP and MCP descriptions, and frontend JSDoc.
 - Prefer existing abstractions, helpers, and services over introducing new patterns.
 - Preserve nullability annotations and existing async APIs.
 - Keep parameter ordering consistent across similar APIs.

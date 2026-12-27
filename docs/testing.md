@@ -25,6 +25,32 @@ The E2E results file is written to `TestResults/E2E/e2e.trx`. On a browser-test 
 screenshot, Playwright trace, and current E2E server log are retained in the same gitignored
 directory and uploaded by CI. Passing tests discard their traces and screenshots.
 
+## API contract artifacts
+
+After E2E verification, download `api-contracts` from the GitHub Actions run. To generate the
+same files locally, run `./scripts/verify.sh --e2e` or `./scripts/verify.sh --all` after setup.
+Both write to the gitignored `TestResults/Contracts/` directory.
+
+| File | Source and scope |
+|---|---|
+| `openapi.json` | The Development host's `/openapi/v1.json`, including development routes. The temporary server URL is replaced with `/`. |
+| `mcp-tools.json` | The `tools` array from authenticated MCP discovery, sorted by name. E2E compares the full HTTP and stdio definitions before export. |
+| `frontend-map.json` | React Router screens and redirects from `App.tsx`, with annotated symbols, repository paths, line numbers and requirement IDs. |
+| `traceability.json` | Every current OpenSpec requirement keyed by ID, its title and source location, and its `frontend`, `http`, `mcp` and `tests` references. |
+
+CI checks all four files are nonempty and uploads only those files. To rebuild both maps
+from the last local HTTP and MCP exports, run the following command at the repository root
+with Node.js 24 after setup. Run E2E again after changing the server or tools.
+
+```sh
+npm --prefix OwnPlanner.Web/ownplanner.web.client run contracts
+```
+
+The map tests run before generation. See [requirement traceability](openspec.md#requirement-traceability)
+for the supported annotations and scope. Empty arrays mean no explicit links were found.
+Test references point to source lines and do not establish that a scenario passed.
+The host exports include only the schemas and descriptions advertised by each server.
+
 ## .NET runner and focused tests
 
 `global.json` selects MTP through the .NET 10 SDK. All seven test projects enable

@@ -2,7 +2,9 @@
 
 The first pilot covers task colors. Use this workflow for that slice and for other changes
 explicitly selected for OpenSpec. Existing plans continue under [docs/AGENTS.md](AGENTS.md).
-There is no need to convert earlier releases.
+The [retrospective plan](backlog/openspec-retrospective-plan.md) proposes documenting existing
+behavior one capability at a time. It covers the current product without reconstructing the
+change history of earlier releases.
 
 ## Run locally
 
@@ -22,11 +24,26 @@ has cached an older skill list. Git must preserve the relative symlinks in `.cla
 
 | Step | Codex skill | Claude Code |
 |---|---|---|
+| Document an existing workflow | `$openspec-baseline` | `/openspec-baseline` |
 | Explore behavior and ambiguities | `$openspec-explore` | `/openspec-explore` |
 | Propose a change | `$openspec-propose` | `/openspec-propose` |
 | Implement the reviewed tasks | `$openspec-apply-change` | `/openspec-apply-change` |
 | Compare implementation to requirements | `$openspec-verify-change` | `/openspec-verify-change` |
 | Sync and archive | `$openspec-archive-change` | `/openspec-archive-change` |
+
+## Document existing behavior
+
+Use the [OwnPlanner baseline skill](../.agents/skills/openspec-baseline/SKILL.md) for
+one workflow from the retrospective plan. For example, ask it to explore ordinary
+tasks and prepare `baseline-task-lifecycle` for review. The first handoff includes
+scenarios, evidence and open questions. Keep suspected defects separate.
+
+For a new baseline, start from `origin/master` on a dedicated branch. Reserve the
+`Plan branch` line for handing off an existing change. After reviewing the scenarios,
+explicitly ask the agent to apply the approved baseline in the same PR. This adds
+traceability and verification while preserving the behavior of the application.
+The baseline skill is maintained in this repository separately from the generated
+OpenSpec workflows.
 
 ## Follow one change
 
@@ -49,6 +66,36 @@ has cached an older skill list. Git must preserve the relative symlinks in `.cla
 
 CI runs `openspec validate --all --strict`. It checks structure. An empty project passes.
 Requirement IDs, clarification markers and behavior still need review and tests.
+
+## Requirement traceability
+
+When adding or changing behavior covered by OpenSpec, use the stable ID from the approved
+change or current spec. Cite only the requirements the operation or component implements.
+Leave unrelated legacy behavior untagged. Preserve the IDs when moving code.
+
+| Location | Convention |
+|---|---|
+| HTTP action | Append one bracketed token per ID to `[EndpointDescription("… [TASK-COLOR-03] [TASK-COLOR-08]")]`. |
+| MCP tool | Append the same tokens to the method's `[Description]`. Keep usage instructions first, since the model sees the description. |
+| React and TypeScript | Use one `@requirement TASK-COLOR-07` JSDoc tag per ID on the closest component, handler or declaration. Use `@screen /planner/tasks` on a screen entry point when multiple routes share a page. |
+| Tests | Use a `// TASK-COLOR-03` comment beside the test or a method name such as `TASK_COLOR_03_SavesOnlyColor`. Verify the observable behavior. |
+
+For example, find `TASK-COLOR-03` in the [task color spec](../openspec/specs/task-colors/spec.md),
+the `selectColor` handler, the classification PUT operation, `taskitem_set_classification`
+and their tests. Check the `description` fields in the [HTTP and MCP exports](testing.md#api-contract-artifacts)
+for the relevant tokens. Plain C# comments alone do not reach those fields.
+
+The frontend map follows static JSX components from literal routes in `App.tsx`. For a page
+shared by multiple routes, tag each relevant section's entry function with `@screen`.
+Place `@requirement` on a named function, method or individual variable declaration.
+Unreachable annotations appear in `unassigned` and have a null route in the matrix.
+Runtime navigation and arbitrary function calls are outside this static analysis.
+
+The matrix indexes `openspec/specs/*/spec.md` and skips archived and proposed changes.
+Use IDs in the form `TASK-COLOR-03` (uppercase prefix and numeric suffix). Duplicate IDs
+are ambiguous and stop generation. References without a current spec appear in
+`unresolved`. Test links come from line comments in `OwnPlanner.*.Tests` C# files
+and matching IDs in public test method names. Each link points to a source line.
 
 ## Hand a change to an implementation agent
 

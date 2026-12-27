@@ -196,7 +196,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_set_classification", Idempotent = true), Description("Record the user's explicit classification of a task or whole recurring series: Green (moves toward a result), Red (keeps what is achieved), Excluded (user declined to classify) or Undecided (reset the choice). Use only on the user's explicit command; discussing or suggesting a color is not a command. Changes no other field and no recorded completion.")]
+	[McpServerTool(Name = "taskitem_set_classification", Idempotent = true), Description("Record the user's explicit classification of a task or whole recurring series: Green (moves toward a result), Red (keeps what is achieved), Excluded (user declined to classify) or Undecided (reset the choice). Use only on the user's explicit command; discussing or suggesting a color is not a command. Changes no other field and no recorded completion. [TASK-COLOR-02] [TASK-COLOR-03] [TASK-COLOR-08]")]
 	public async Task<object> SetTaskClassification(Guid id, string classification, CancellationToken cancellationToken = default)
 	{
 		if (!TaskClassificationNames.TryParse(classification, out var selected))

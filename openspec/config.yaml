@@ -2,6 +2,7 @@ schema: spec-driven
 skillsScope: project
 
 context: |
+  Write all OpenSpec artifacts in English, including requirements and scenarios.
   Follow AGENTS.md and the closest component guidance. The issue or direct request
   explains the outcome. During the pilot the OpenSpec change owns the requirements,
   design and tasks. Do not maintain a parallel docs/*-plan.md for the same scope.
@@ -24,6 +25,7 @@ rules:
     - Explain affected layers, ownership, transport compatibility, migrations and risks where applicable. Record durable architectural decisions in an ADR when shipped.
   tasks:
     - Map each requirement ID to implementation and test evidence. Include text acceptance cases before implementation.
+    - Include traceability checks for affected HTTP operations, MCP tools and frontend behavior.
     - Include focused checks, full verification and documentation updates.
 
 operations:
@@ -31,6 +33,7 @@ operations:
     guidance:
       - Review the scenarios with the author before coding. Resolve all NEEDS CLARIFICATION markers first.
       - Update changed requirements before code. Reference requirement IDs in tests and run ./scripts/verify.sh --all.
+      - Cite applicable requirement IDs in changed EndpointDescription and MCP Description attributes and frontend JSDoc per docs/openspec.md. Check the exported descriptions during verification.
   archive:
     guidance:
       - Check implementation and test evidence with the openspec-verify-change skill before archiving.

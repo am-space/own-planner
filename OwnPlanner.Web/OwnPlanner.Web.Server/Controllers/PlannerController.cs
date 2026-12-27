@@ -22,6 +22,7 @@ public sealed class PlannerController(
 	IPerUserAppInitializationService initializationService) : ControllerBase
 {
 	[HttpGet("tasks")]
+	[EndpointDescription("List tasks with optional filters. The classification filter uses the current choice, including for completed tasks. [TASK-COLOR-04]")]
 	public async Task<ActionResult<PagedResult<PlannerTaskSummaryDto>>> GetTasks(
 		[FromQuery] string? search = null,
 		[FromQuery] PlannerTaskStatus status = PlannerTaskStatus.Open,
@@ -108,6 +109,7 @@ public sealed class PlannerController(
 
 	/// <summary>Records the user's classification of one task or series. Trashed, missing and foreign tasks are all 404.</summary>
 	[HttpPut("tasks/{id:guid}/classification")]
+	[EndpointDescription("Change the classification of a task or recurring series without changing other fields or recorded completions. [TASK-COLOR-03] [TASK-COLOR-08]")]
 	public async Task<ActionResult<TaskClassificationResponse>> SetTaskClassification(
 		Guid id,
 		[FromBody] SetTaskClassificationRequest request,

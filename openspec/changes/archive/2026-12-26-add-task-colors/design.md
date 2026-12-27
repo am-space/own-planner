@@ -2,82 +2,82 @@
 
 ## Context
 
-[Задача V1.1](proposal.md) затрагивает две единицы учёта. В Tasks одна строка соответствует обычной задаче либо целой серии. В истории каждое повторение имеет собственную пару `(TaskId, OccurrenceDate)`. Сегодня `TaskItem.Complete` ставит время только обычной задаче, а `TaskOccurrenceFact` хранит статус и время конкретного повторения. `TaskList.Color` служит оформлению списка. В [планировщике](../../../../docs/planner-workspace.md) доступен просмотр задач, изменения через HTTP пока ограничены корзиной.
+The [V1.1 change](proposal.md) involves two units of work. In Tasks, one row represents an ordinary task or an entire series. In history, each occurrence has its own `(TaskId, OccurrenceDate)` pair. Today `TaskItem.Complete` sets the completion time only for ordinary tasks, while `TaskOccurrenceFact` stores the status and time of a specific occurrence. `TaskList.Color` controls the appearance of a list. The [planner](../../../../docs/planner-workspace.md) supports task viewing and currently limits HTTP writes to Trash operations.
 
 ## Goals / Non-Goals
 
-- Обеспечить единый выбор для веб-интерфейса и инструментов на всех транспортах, атомарное выполнение и проверяемые снимки. Сценарии приведены в [спецификации](specs/task-colors/spec.md).
-- Сохранить существующие границы прав чата, часовые правила, семантику повторений, критерии недельного обзора и размеры страниц. Обойтись без журнала всех версий задачи и фоновой обработки. Коррекция истории отдельным действием появится в V1.3.
+- Support the same choices in the web interface and tools across all transports, atomic completion and verifiable snapshots. The [specification](specs/task-colors/spec.md) lists the scenarios.
+- Preserve chat permissions, time rules, recurrence semantics, weekly review criteria and page sizes. Avoid a full task version history and background processing. V1.3 will introduce a separate action to correct history.
 
 ## Decisions
 
-### 1. Текущее значение и снимок
+### 1. Current value and snapshot
 
-В Domain ввести перечисление с фиксированными значениями и явным отображением в строковые значения контрактов.
+Introduce a Domain enum with fixed values and an explicit mapping to contract strings.
 
-| Значение | Контракт | Название в спецификации | Подпись в интерфейсе | Смысл |
+| Value | Contract | Name in specification | UI label | Meaning |
 |---|---|---|---|---|
-| 0 | Undecided | Не определено | Undecided | Решение отложено |
-| 1 | Green | Зелёная | Green | Продвижение |
-| 2 | Red | Красная | Red | Поддержание |
-| 3 | Excluded | Без классификации | Not classified | Явный отказ |
+| 0 | Undecided | Undecided | Undecided | Decision deferred |
+| 1 | Green | Green | Green | Progress |
+| 2 | Red | Red | Red | Maintenance |
+| 3 | Excluded | Not classified | Not classified | Explicit opt-out |
 
-Текущий `TaskItem.Classification` обязателен. Пара `ClassificationAtCompletion` и `GoalIdAtCompletion` допускает отсутствие значений и хранится у обычной задачи и у факта повторения. Отдельная таблица событий усложнила бы повторное открытие, при котором предыдущий результат по договорённости исчезает. Цвет оформления списка не позволяет различить отложенное решение и явный отказ.
+The current `TaskItem.Classification` is required. Store the nullable pair `ClassificationAtCompletion` and `GoalIdAtCompletion` on both ordinary tasks and occurrence facts. A separate event table would complicate reopening a task, which removes the previous result by agreement. The list's display color cannot distinguish a deferred decision from an explicit opt-out.
 
-| Состояние | Цвет снимка | Цель снимка |
+| State | Snapshot color | Snapshot goal |
 |---|---|---|
-| Выполнение до обновления | null | null |
-| Новое выполнение без цели | Любое из четырёх значений, включая 0 | null |
-| Новое выполнение с целью | Любое из четырёх значений | Идентификатор на момент записи |
-| Нет выполнения, серия закрыта, повторение пропущено или отменено | null | null |
+| Completion before the upgrade | null | null |
+| New completion without a goal | Any of the four values, including 0 | null |
+| New completion with a goal | Any of the four values | ID at the time of recording |
+| No completion, series closed, occurrence skipped or cancelled | null | null |
 
-Статус и время позволяют отличить старое выполнение от отсутствия выполнения. Идентификатор цели — мягкая ссылка по образцу текущего `GoalId`. Удаление или переименование цели не подменяет идентификатор. Историческое имя не сохраняем. Данные прежней привязки не угадываем.
+Status and time distinguish an older completion from the absence of a completion. The goal ID is a soft reference like the current `GoalId`. Deleting or renaming a goal leaves the ID intact. Do not store the historical name or infer previous links.
 
-### 2. Запись и конкурентные изменения
+### 2. Writes and concurrent changes
 
-- В `TaskItem` выбор допустимого состояния затрагивает только текущую классификацию. `UpdatedAt` не менять. По нему Tasks сортирует задачи, а Weekly Review проверяет актуальность обычной задачи. Для серии увеличивать `RecurrenceRevision`, чтобы устаревшая запись не вернула прежний цвет. Поэтому ранее полученные `guardToken` повторения и предпросмотр смены расписания после перекраски серии потребуют обновления, как при других изменениях серии. Конвертация задачи в серию сохраняет цвет. В `CreateRecurrenceSuccessor` копировать его вместе с важностью и целью для Replace и Resume. Копировать только текущее состояние, без снимков и фактов.
-- Заполнять снимок один раз при переходе в `Complete` для обычной задачи. `Reopen` обнуляет оба поля вместе с временем. Административное закрытие серии, в том числе из корзины, не создаёт выполнение.
-- Использовать общий путь `RecurringTaskLifecycle.ApplyOccurrenceAsync` для MCP и `WeeklyReviewActions`. Брать данные исходной серии внутри существующей транзакции при записи Completed, включая исправление Skipped. При вводе прошлой даты сохранять указанное время и известные при регистрации значения. Восстановить прежнее состояние серии по задней дате невозможно. Существующий Completed возвращать до пересчёта снимка. Расширить `TaskOccurrenceFactRow.ToFact` и `SeriesTransaction.PutFactAsync` симметрично.
-- В `Application` дать общую операцию явного выбора цвета с проверками области доступа. В Infrastructure выполнять чтение актуальной строки и сохранение в одной транзакции пользовательского контекста по образцу `LinkToActiveGoalAsync`. Для обычных задач использовать тот же принцип при завершении и повторном открытии. Избегать полного обновления устаревшей сущности через `PlannerRepositoryBase.UpdateAsync`. При сопутствующих правках задачи обновлять лишь затронутые поля на актуальной строке, сохраняя проверку версии серии. Проверить гонки правки цвета, цели, завершения и переименования независимыми подключениями. Допустим результат последовательного выполнения, потеря записанного снимка недопустима.
+- In `TaskItem`, selecting a valid state changes only the current classification. Preserve `UpdatedAt` because Tasks uses it for sorting and Weekly Review uses it to check whether an ordinary task is still current. For a series, increment `RecurrenceRevision` to prevent a stale write from restoring the old color. As with other series edits, changing the series color requires refreshing previously issued occurrence `guardToken` values and schedule change previews. Converting a task into a series preserves its color. In `CreateRecurrenceSuccessor`, copy it alongside importance and goal for Replace and Resume. Copy only the current state, leaving snapshots and facts behind.
+- Populate the snapshot once when an ordinary task transitions to completed through `Complete`. In `Reopen`, clear both fields along with the time. Administratively closing a series, including from Trash, creates no completion.
+- Use the shared `RecurringTaskLifecycle.ApplyOccurrenceAsync` path for MCP and `WeeklyReviewActions`. Read the source series inside the existing transaction when recording Completed, including when correcting Skipped. For a past date, save the specified time and the values known at the time of recording. The earlier series state cannot be reconstructed retroactively. Return an existing Completed fact before recomputing the snapshot. Extend `TaskOccurrenceFactRow.ToFact` and `SeriesTransaction.PutFactAsync` symmetrically.
+- In `Application`, provide a shared operation for explicit color selection with scope checks. In Infrastructure, read the current row and save it within a single transaction on the user context, following `LinkToActiveGoalAsync`. Use the same approach when completing and reopening ordinary tasks. Avoid saving an entire stale entity via `PlannerRepositoryBase.UpdateAsync`. For related task edits, update only the affected fields on the current row and retain the series version check. Test races between changes to color, goal, completion and title using independent connections. An outcome equivalent to serial execution is acceptable. Losing a recorded snapshot is unacceptable.
 
-### 3. Внешние контракты
+### 3. External contracts
 
-Предлагаемые имена для ревью. Добавлять поля без переименования существующих параметров, изменения обязательности и перестановки позиционных аргументов.
+The following names are proposed for review. When adding fields, preserve existing parameter names, which parameters are required and the order of positional arguments.
 
-| Поверхность | Изменение |
+| Interface | Change |
 |---|---|
-| HTTP GET /api/planner/tasks | Опциональный фильтр `classification`. Отсутствие означает «Все». Текущий цвет в каждой строке. |
-| HTTP GET /api/planner/tasks/{id} | Текущий цвет и снимок при наличии. |
-| HTTP PUT /api/planner/tasks/{id}/classification | Тело с обязательным `classification`. Идемпотентный выбор, ответ 200 с ID и сохранённым значением. |
-| MCP taskitem_create, recurring_task_create | Опциональная строка `classification` при создании. Пропуск сохраняет старое поведение. |
-| MCP taskitem_set_classification | Обязательные `id` и `classification`. Тот же прикладной сценарий, что у PUT. |
-| MCP taskitem_get, taskitem_list_items, taskitem_list_by_goal, taskitem_list_by_focus_date, recurring_task_get | Текущий цвет в полных и компактных проекциях действующих задач, включая выборки по цели и фокусу. Снимок обычной задачи доступен в taskitem_get. |
-| MCP task_occurrence_get, task_occurrence_history | Каждый завершённый факт возвращает свой снимок при наличии. |
+| HTTP GET /api/planner/tasks | Optional `classification` filter. Omission means All. Include the current color in each row. |
+| HTTP GET /api/planner/tasks/{id} | Current color and snapshot when available. |
+| HTTP PUT /api/planner/tasks/{id}/classification | Body with required `classification`. Selection is idempotent. Return 200 with the ID and saved value. |
+| MCP taskitem_create, recurring_task_create | Optional `classification` string at creation. Omission preserves previous behavior. |
+| MCP taskitem_set_classification | Required `id` and `classification`. Use the same application operation as PUT. |
+| MCP taskitem_get, taskitem_list_items, taskitem_list_by_goal, taskitem_list_by_focus_date, recurring_task_get | Include current color in full and compact projections of active tasks, including queries by goal and focus date. Expose the ordinary task snapshot in taskitem_get. |
+| MCP task_occurrence_get, task_occurrence_history | Return each completed fact's own snapshot when available. |
 
-Для снимка возвращать `classificationAtCompletion` и `goalIdAtCompletion` в принятом на транспорте регистре. При пропуске null в MCP присутствие классификации отличает известное выполнение без цели от старого без снимка. Для существующих обновлений без цвета состояние сохраняется. Явный сброс требует `Undecided`, отказ — `Excluded`. Значения вне четырёх имён, включая числовые подстановки, отклонять до записи. Для PUT пропущенное или пустое значение также ошибочно.
+Return `classificationAtCompletion` and `goalIdAtCompletion` using each transport's casing conventions. When MCP omits nulls, the presence of a classification distinguishes a known completion without a goal from an older completion without a snapshot. Existing updates that omit color preserve the state. An explicit reset requires `Undecided` and an opt-out requires `Excluded`. Reject anything outside the four names, including numeric substitutes, before writing. PUT also rejects a missing or empty value.
 
-Отдельная команда по образцу `taskitem_set_important` не требует давать Day Work универсальное редактирование. Разрешить её для явных команд там, где разрешена смена важности. Не расширять права режимов только для чтения.
+A dedicated command modeled on `taskitem_set_important` lets Day Work support this operation without granting general edit rights. Permit explicit commands wherever importance changes are allowed. Preserve the permissions of read-only modes.
 
-Добавить `taskitem_set_classification` в `TaskPlanningMcpAdapter.WriteTools` с проверкой области по образцу `taskitem_set_important`. Global Planning создаёт задачи только через этого агента. Агент передаёт цвет при создании или изменении, только если делегированная цель прямо содержит выбор пользователя, по образцу действующего правила для завершения и корзины. В режиме предложения запись запрещена. Основной ассистент включает названный пользователем цвет в поручение и не добавляет собственный. Для общей реализации MCP использовать `OwnPlanner.Mcp.Tools`, проверить регистрацию в web, HTTP MCP и stdio, включая консольный клиент.
+Add `taskitem_set_classification` to `TaskPlanningMcpAdapter.WriteTools` with the same scope check as `taskitem_set_important`. Global Planning creates tasks only through this agent. Following the existing rule for completion and Trash, the agent passes a color on creation or update only when the delegated objective explicitly includes the user's choice. Proposal mode forbids writes. The main assistant includes the user's stated color in the delegation and never adds its own. Use `OwnPlanner.Mcp.Tools` for the shared MCP implementation. Check registration in the web app, HTTP MCP and stdio, including the console client.
 
-В HTTP использовать существующие авторизацию, инициализацию пользователя и политику защиты запросов записи. Идентичность определяется сеансом. Возвращать 401 без авторизации, 400 при недопустимом цвете, 404 для чужой, отсутствующей или удалённой в корзину задачи. Задачу из архивного списка разрешить менять, поскольку цвет служит меткой и не возобновляет работу. В MCP использовать существующий ответ с `error` без раскрытия владельца. Сохранить действующие условия чтения списков, включая просмотр архивных. Проверить отсутствие утечек через логи и экспорт.
+For HTTP, use the existing authorization, user initialization and write protection policy. The session determines identity. Return 401 for unauthenticated requests, 400 for an invalid color and 404 for another user's task, a missing task or a task in Trash. Allow color changes in archived lists because a color is a label and does not resume work. In MCP, use the existing `error` response without revealing the owner. Preserve list read rules, including access to archived lists. Check logs and exports for leaks.
 
 ### 4. Tasks
 
-Расширить `PlannerTaskQuery`, валидацию и SQL-проекцию `PlannerReadStore`. Фильтровать до Count и разбиения на страницы. Фильтрация в браузере по полученной странице дала бы неполные итоги. Параметр включить в URL в `PlannerPage.tsx`, при смене фильтра сбрасывать смещение. Чтение серий сохраняет одну строку на серию.
+Extend `PlannerTaskQuery`, validation and the SQL projection in `PlannerReadStore`. Filter before Count and pagination. Filtering a single returned page in the browser would yield incomplete totals. Include the parameter in the URL in `PlannerPage.tsx` and reset the offset when the filter changes. Keep one row per series.
 
-Добавить общий индикатор с меню MUI для строки и карточки. Названия доступны с клавиатуры и для программ чтения с экрана, подписи берутся из таблицы состояний на английском языке интерфейса. Снимок в карточке V1.1 не показывать, просмотр истории относится к V1.3. Открытие меню не активирует строку. Во время запроса исключить повторную отправку, при отказе оставить подтверждённое значение. После успеха освежить список и открытую карточку, если последняя страница опустела, перейти к допустимому смещению. Не допускать возврата старого ответа поверх свежего.
+Add a shared indicator with an MUI menu for rows and cards. Make names accessible to keyboard and screen reader users and use the English UI labels from the state table. Omit the snapshot from the V1.1 card. V1.3 covers viewing history. Opening the menu must leave the row inactive. Prevent duplicate submissions while a request is pending and retain the confirmed value on failure. After success, refresh the list and any open card. If the last page becomes empty, move to a valid offset. Prevent older responses from overwriting newer results.
 
 ## Risks / Trade-offs
 
-- Потеря контекста при поздней регистрации → сохранять время работы отдельно от даты повторения, проверять позднюю запись и повторную команду.
-- Конфликт цвета с оформлением списка, звёздочкой и статусом выполнения → выделить отдельный подписанный элемент и проверить узкий экран.
-- Расхождение с будущей отчётностью → проверять снимки через детальные ответы уже в V1.1. Статистика V1.3 будет читать снимки, фильтр Tasks продолжит использовать текущие значения.
-- Недоступность или удаление цели → оставить сохранённый ID без каскадного изменения. При будущей агрегации различать недоступную цель и отсутствие привязки.
+- Late recording can lose context. Store the time of work separately from the occurrence date and test late recording and retries.
+- Task color could be confused with list styling, the star or completion status. Provide a separate labeled control and test it on a narrow screen.
+- Future reports could diverge from recorded data. Check snapshots through detail responses starting in V1.1. V1.3 statistics will read snapshots while the Tasks filter continues to use current values.
+- A goal may become inaccessible or be deleted. Keep the saved ID without cascading updates. Future aggregation must distinguish an inaccessible goal from the absence of a link.
 
 ## Migration Plan
 
-1. Расширить конфигурацию `AppDbContext`. Текущая классификация получает значение 0 по умолчанию. Добавить по две nullable-колонки для снимков в `TaskItems` и `TaskOccurrenceFacts`. Сохранить ключи, ограничения статуса и связь с серией.
-2. Создать миграцию только через `dotnet ef migrations add AddTaskColors --project OwnPlanner.Infrastructure --context AppDbContext`. Проверить SQL, модель, новую и обновляемую базы, экспорт и повторную инициализацию. Центральный `AuthDbContext` остаётся без изменений.
-3. Перед обновлением сохранить согласованные копии пользовательских БД. Разворачивать все пишущие клиенты согласованно, исключить записи старым сервером в период перехода. Применить штатную инициализацию на пользователя.
-4. При откате остановить запись, сохранить текущее состояние и восстановить проверенные резервные копии вместе с предыдущей версией. Откат схемы удаляет новые поля, восстановление из копии теряет записи после неё. Согласовать восстановление таких записей перед возвратом сервиса.
+1. Extend the `AppDbContext` configuration. Default the current classification to 0. Add two nullable snapshot columns to each of `TaskItems` and `TaskOccurrenceFacts`. Preserve keys, status constraints and the series relationship.
+2. Generate the migration only with `dotnet ef migrations add AddTaskColors --project OwnPlanner.Infrastructure --context AppDbContext`. Check the SQL, model, fresh and upgraded databases, export and repeated initialization. Leave the central `AuthDbContext` unchanged.
+3. Before upgrading, take consistent backups of user databases. Coordinate deployment across all clients that write data and prevent writes from the old server during the transition. Use standard per-user initialization.
+4. To roll back, stop writes, preserve the current state and restore verified backups alongside the previous version. A schema downgrade drops the new fields. Restoring a backup loses subsequent writes. Agree on recovery of those writes before restoring service.
