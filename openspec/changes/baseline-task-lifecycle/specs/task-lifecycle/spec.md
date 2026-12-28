@@ -22,20 +22,20 @@ Completing an open ordinary task SHALL mark it completed and record the time. Co
 - **THEN** the request succeeds
 - **AND** a fresh read still shows T1 as the completion time and the same update time as before the repeat
 
-### Requirement: TASK-LIFE-02 Create a task in an existing list
+### Requirement: TASK-LIFE-02 Create a task in an active list
 
-Users SHALL be able to create a task through MCP by giving a title and one of their lists. Details that were not given SHALL stay empty. Spaces around the title and description are removed.
+Users SHALL be able to create a task through MCP by giving a title and one of their active lists. Details that were not given SHALL stay empty. Spaces around the title and description are removed.
 
 #### Scenario: Title and list only
-- **WHEN** the user creates “Renew the domain” in one of their lists without other details
+- **WHEN** the user creates “Renew the domain” in one of their active lists without other details
 - **THEN** the task is open and not important, and has no description, deadline, focus date, goal or completion time
 
 #### Scenario: Optional details
-- **WHEN** the user creates “  Renew the domain  ” with the description “  Ask for an invoice  ”, a deadline and an existing goal
+- **WHEN** the user creates “  Renew the domain  ” in one of their active lists with the description “  Ask for an invoice  ”, a deadline and an existing goal
 - **THEN** a fresh read shows “Renew the domain”, “Ask for an invoice”, that deadline and that goal
 
 #### Scenario: Finding the new task in Tasks
-- **GIVEN** the user created “Renew the domain” with a description through MCP
+- **GIVEN** the user created “Renew the domain” with a description in an active list through MCP
 - **WHEN** the user finds it in Tasks and opens its card
 - **THEN** the row shows the title and the list name
 - **AND** the card shows the title, the full description, the status Open and the list name
@@ -55,7 +55,7 @@ The system SHALL reject creation when the title is missing or blank, or when the
 #### Scenario: Another user's list
 - **GIVEN** a list exists only in user A's data
 - **WHEN** user B tries to create a task with that list ID
-- **THEN** the response matches the response for a missing list
+- **THEN** the response matches the response for a missing list, apart from the list ID repeated from the request
 - **AND** neither user has a new task
 
 ### Requirement: TASK-LIFE-04 Change only the requested details
@@ -88,11 +88,11 @@ An update SHALL change only the details included in the request. Omitted details
 
 ### Requirement: TASK-LIFE-05 Set, keep and clear a deadline
 
-Users SHALL be able to set, replace and explicitly clear a deadline. Omitting the deadline or sending null SHALL keep it. A time with an offset SHALL keep the same moment. A date without a time means midnight UTC. Clearing SHALL take precedence over a deadline in the same request.
+Users SHALL be able to set, replace and explicitly clear a deadline. Omitting the deadline, or sending null or an empty string, SHALL keep it. A time with an offset SHALL keep the same moment. A date without a time means midnight UTC. Clearing SHALL take precedence over a deadline in the same request.
 
-#### Scenario: Omitted and null values
+#### Scenario: Omitted, null and empty values
 - **GIVEN** a task has a deadline
-- **WHEN** the user updates the task without a deadline and then with a null deadline
+- **WHEN** the user updates the task without a deadline, then with a null deadline and then with an empty string
 - **THEN** the deadline is unchanged after each request
 
 #### Scenario: Explicit clearing
@@ -113,11 +113,18 @@ Users SHALL be able to set, replace and explicitly clear a deadline. Omitting th
 
 ### Requirement: TASK-LIFE-06 Reject an invalid update as a whole
 
-If an update contains a blank title or an invalid deadline that is not being cleared, the system SHALL reject the whole request and keep every stored value.
+If an update contains a blank title or an invalid deadline that is not being cleared, the system SHALL reject the whole request and keep every stored value. A deadline made only of spaces is invalid. An empty string is not: it counts as omitted, as in TASK-LIFE-05.
 
 #### Scenario: Invalid deadline with a valid title
 - **GIVEN** a task has a deadline
 - **WHEN** the user sends a new title together with the deadline “invalid” or `2026-02-30`
+- **THEN** the response reports an invalid deadline and the title and deadline are unchanged
+
+#### Scenario: Empty deadline and a deadline made of spaces
+- **GIVEN** a task has a deadline
+- **WHEN** the user sends a new title together with the deadline `""`
+- **THEN** the request succeeds, the title is changed and the deadline is unchanged
+- **WHEN** the user sends another title together with the deadline `"   "`
 - **THEN** the response reports an invalid deadline and the title and deadline are unchanged
 
 #### Scenario: Blank title with other changes
@@ -168,7 +175,7 @@ Reopening a completed ordinary task SHALL make it open and remove its completion
 
 ### Requirement: TASK-LIFE-09 A task is private to its owner
 
-Only the owner SHALL be able to read or change a task. For any other user, the response SHALL match the response for a task that does not exist.
+Only the owner SHALL be able to read or change a task. For any other user, the response SHALL match the response for a task that does not exist, apart from the task ID repeated from the request.
 
 #### Scenario: Reading another user's task
 - **GIVEN** user B knows the ID of user A's task
@@ -178,5 +185,5 @@ Only the owner SHALL be able to read or change a task. For any other user, the r
 #### Scenario: Changing another user's task
 - **GIVEN** user B knows the ID of user A's completed task
 - **WHEN** user B tries to change its title, deadline, focus date and importance, and to complete and reopen it
-- **THEN** each response matches the response to the same request for a missing task
+- **THEN** each response matches the response to the same request for a missing task, apart from the repeated task ID
 - **AND** user A reads exactly the same task as before

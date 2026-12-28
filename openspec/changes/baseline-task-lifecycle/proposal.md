@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- Describe the shipped behavior of one ordinary task from creation in an existing list to completion and reopening, including what a second user can read or change.
+- Describe the shipped behavior of one ordinary task from creation in an active list to completion and reopening, including what a second user can read or change.
 - After approval, add tests for approved behavior that has none, and link requirement IDs from code and tests.
 - Product behavior, permissions, tool schemas and stored data stay the same.
 
@@ -18,6 +18,7 @@ The review turned up behavior that may be unintended. It is listed under [discre
 - Trash, restoration and permanent deletion (`task-trash`).
 - Moving tasks between lists, and managing lists and contexts (`lists-and-contexts`).
 - Choosing, linking and unlinking goals (`goal-links`). This slice only checks that other edits preserve an existing link.
+- Creating tasks in archived lists, until the owner decides [D2](verification.md#d2-a-task-can-be-created-in-an-archived-list).
 - Recurring series, chat mode permissions, AI suggestions and reports.
 - Task color and completion snapshots, which stay in [task-colors](../../specs/task-colors/spec.md).
 

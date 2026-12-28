@@ -11,17 +11,19 @@
 
 ## How it was checked
 
-A temporary test ran every scenario against this revision on 2026-12-27, using a real server, new users and temporary databases. It called the tools through HTTP MCP, stdio and the in-process adapter used by chat, and opened Tasks in Chromium. All 127 checks passed (HTTP 44, in-process 44, stdio 39; the browser checks do not apply to stdio). The test is not in the repository. Section 2 of the [tasks](tasks.md) turns the uncovered cases into permanent tests.
+A temporary test ran the original 28 scenarios against this revision on 2026-12-27, using a real server, new users and temporary databases. It called the tools through HTTP MCP, stdio and the in-process adapter used by chat, and opened Tasks in Chromium. All 127 checks passed (HTTP 44, in-process 44, stdio 39; the browser checks do not apply to stdio). The test is not in the repository. Section 2 of the [tasks](tasks.md) turns the uncovered cases into permanent tests.
+
+The scenario “Empty deadline and a deadline made of spaces” was added after review. On 2026-12-28 it was run through the stdio server with a new database, and it passed. All three channels call the same `UpdateTask` code, but the scenario has not been run through HTTP MCP or the in-process adapter.
 
 No language model took part. These results show what the tools do, not when a model chooses to call them.
 
 ## Scenario evidence
 
-Every scenario passed on all three tool channels. “Card” means it was also checked in Tasks. “Partial” names what the existing tests leave out.
+Every scenario passed on all three tool channels, except the one added after review, which was run on stdio only. “Card” means it was also checked in Tasks. “Partial” names what the existing tests leave out.
 
 | ID | Scenario | Existing tests | Gap |
 |---|---|---|---|
-| TASK-LIFE-01 | Completing a task (card) | `CompleteAsync_Gets_Updates`, `ExerciseTaskContractAsync` | Partial: other details, card. Task 2.1 |
+| TASK-LIFE-01 | Completing a task (card) | `CompleteAsync_Gets_Updates`, `ExerciseTaskContractAsync` | Partial: other details (task 2.1), status Completed on the card (task 2.7) |
 | TASK-LIFE-01 | Repeating the completion | `Complete_Then_Reopen_Idempotent`, `CompletionSnapshotSurvivesLaterEditsAndReopeningClearsIt` | Partial: update time. Task 2.1 |
 | TASK-LIFE-02 | Title and list only | `ExerciseTaskContractAsync` | Partial: details that were not given. Task 2.7 |
 | TASK-LIFE-02 | Optional details | `Ctor_Valid_SetsProperties` (trimming), `CreateAsync_SetsGoalId_InDto`, `TaskDeadlines_CreateAndUpdate_PreserveUtcInstant` | Partial: all details together in a fresh read. Task 2.7 |
@@ -34,11 +36,12 @@ Every scenario passed on all three tool channels. “Card” means it was also c
 | TASK-LIFE-04 | Changing importance | `UpdateAsync_UpdatesIsImportant` | Partial: other details. Task 2.3 |
 | TASK-LIFE-04 | Clearing the description | `SetDescription_EmptyString_SetsToNull` | Partial: saved result. Task 2.3 |
 | TASK-LIFE-04 | Editing a completed task | `UpdateAsync_ClearDueAt_PreservesUnrelatedFields` | Partial: covers the deadline, not the title. Task 2.3 |
-| TASK-LIFE-05 | Omitted and null values | `UpdateAsync_NullOrOmittedDatePreservesDeadline_AndPositionalCallerCanReplaceIt` | None |
+| TASK-LIFE-05 | Omitted, null and empty values | `UpdateAsync_NullOrOmittedDatePreservesDeadline_AndPositionalCallerCanReplaceIt`, `UpdateTask_WithoutClearing_PreservesOrdinaryDateParsing` | None |
 | TASK-LIFE-05 | Explicit clearing | `UpdateAsync_ClearDueAt_PreservesUnrelatedFields`, `ClearDeadline_PersistsAndRefreshesCommitmentsWithoutChangingFocus` | None |
 | TASK-LIFE-05 | Clearing with another date in the same request | `UpdateTask_ClearDueAt_SkipsParsingAndReturnsNullDeadline` | None |
 | TASK-LIFE-05 | Time zone offset and date only | `TaskDeadlines_CreateAndUpdate_PreserveUtcInstant`, `ExerciseTaskContractAsync` | None |
 | TASK-LIFE-06 | Invalid deadline with a valid title | `UpdateTask_InvalidDate_ReturnsErrorBeforeAnyMutation` | Partial: saved result, `2026-02-30`. Task 2.4 |
+| TASK-LIFE-06 | Empty deadline and a deadline made of spaces | `UpdateTask_WithoutClearing_PreservesOrdinaryDateParsing` | Partial: title change, spaces, saved result. Task 2.4 |
 | TASK-LIFE-06 | Blank title with other changes | `SetTitle_EmptyTitle_Throws` | Partial: other changes, saved result. Task 2.4 |
 | TASK-LIFE-07 | Planning a day (card) | `SetFocusDateAsync_SetsFocusAtAndUpdates` | Partial: deadline, card in three time zones. Task 2.5 |
 | TASK-LIFE-07 | Focus date with an offset | `FocusDates_SetAndList_PreserveSelectedCalendarFields`, `ExerciseTaskContractAsync` | None |
@@ -67,7 +70,7 @@ None of these is part of the requirements. D1–D3 need a decision before the ch
 - **Steps:** call `taskitem_create` with a title, a list and `dueAt: "2026-02-30"`, `"invalid"` or `"   "`.
 - **Observed:** the task is created with no deadline and no warning. The same value in `taskitem_update` returns “Invalid date format for dueAt” and saves nothing.
 - **Sources:** `CreateTask` and `UpdateTask` in `OwnPlanner.Mcp.Tools/TaskItemTools.cs`. The test `CreateTask_InvalidDeadline_PreservesLegacyCreationWithoutDeadline` keeps this on purpose as legacy behavior.
-- **Recommendation:** reject it, in a separate change. A user can believe that a deadline was saved when it was not.
+- **Recommendation:** reject invalid, nonempty deadlines in a separate change. A user can believe that a deadline was saved when it was not. An empty string should still create a task without a deadline. The review recommends the same.
 
 ### D2. A task can be created in an archived list
 
@@ -75,7 +78,7 @@ None of these is part of the requirements. D1–D3 need a decision before the ch
 
 - **Steps:** archive a list with `tasklist_archive`, then call `taskitem_create` with its ID.
 - **Observed:** the task is created and `taskitem_list_items` returns it. By source inspection, creating a recurring series in an archived list is rejected (`RecurringTaskManagement.cs`), and reports leave out tasks in archived lists.
-- **Recommendation:** reject it, in a separate change, to match recurring tasks. Otherwise the new task is missing from planning reports.
+- **Recommendation:** reject it, in a separate change, to match recurring tasks. Otherwise the new task is missing from planning reports. The review recommends the same. Until this is decided, TASK-LIFE-02 covers active lists only.
 
 ### D3. The card shows times in UTC as if they were local
 
@@ -84,7 +87,7 @@ None of these is part of the requirements. D1–D3 need a decision before the ch
 - **Steps:** set a deadline of `2026-10-01T00:30:00+02:00` and open the card in a browser set to Warsaw time.
 - **Observed:** the card shows 9/30/2026, although the deadline is 1 October in Warsaw. “Created” and “Updated” show the UTC clock in every time zone, one hour behind Warsaw in December.
 - **Sources:** times read from the database reach the browser without a UTC marker, so `formatDate` in `PlannerPage.tsx` treats them as local. [The calendar guide](../../../docs/user-calendar.md) defines deadlines and these times as exact moments.
-- **Recommendation:** fix it in a separate issue. Adding the marker alone would show a deadline entered as `2026-10-05` as 4 October in Los Angeles, so the fix needs a rule for date-only deadlines.
+- **Recommendation:** fix it in a separate issue. Adding the marker alone would show a deadline entered as `2026-10-05` as 4 October in Los Angeles, so the fix needs a rule for date-only deadlines. The review recommends keeping them on the selected calendar day. The stored value cannot show whether the user gave only a date or an explicit midnight UTC, so the fix also needs a design decision about that difference.
 
 ### D4. The reason for a rejected title is hidden from external clients
 

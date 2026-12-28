@@ -20,11 +20,11 @@ The [proposal](proposal.md) documents behavior that already ships. HTTP MCP, std
 
 ### 1. Specify results, not error texts
 
-A blank title is rejected on every channel, but only the in-process adapter says why (D4). The requirements state that the request fails and nothing is saved. Fixing the message later will not contradict them. For missing tasks and lists the spec requires equal responses, because a difference would reveal that a record exists.
+A blank title is rejected on every channel, but only the in-process adapter says why (D4). The requirements state that the request fails and nothing is saved. Fixing the message later will not contradict them. For missing tasks and lists the spec requires equal responses, because a difference would reveal that a record exists. The only allowed difference is the ID repeated from the request. Tests check that each repeated ID is the requested one, replace only that ID, and compare the rest.
 
 ### 2. Leave questionable behavior out
 
-D1–D3 are absent from the requirements. Specifying them would make a possible bug a guarantee. Specifying the opposite would describe behavior that does not ship.
+D1–D3 are absent from the requirements. TASK-LIFE-02 therefore covers active lists only. Specifying them would make a possible bug a guarantee. Specifying the opposite would describe behavior that does not ship.
 
 ### 3. Reference the color rules
 
@@ -47,7 +47,7 @@ Tokens go at the end of each description, after the usage instructions, as in [r
 
 ### 5. Test at the lowest level that proves the scenario
 
-Field rules go in Domain and Application tests, saved results in Infrastructure tests with SQLite, and channel agreement and isolation in the existing MCP transport tests. One browser test covers the row and card. No new test project or helper layer is needed.
+Field rules go in Domain and Application tests, saved results in Infrastructure tests with SQLite, and channel agreement and isolation in the existing MCP transport tests. One browser test covers the row and the card in both the Open and Completed states. No new test project or helper layer is needed.
 
 ## Risks / Trade-offs
 
