@@ -32,6 +32,7 @@ operations:
   apply:
     guidance:
       - Review the scenarios with the author before coding. Resolve all NEEDS CLARIFICATION markers first.
+      - A Plan branch line written by the repository owner in the issue already approves the scenarios. Do not ask again except in the cases listed under Scenario approval in docs/openspec.md. Changes named baseline-* always need explicit approval.
       - Update changed requirements before code. Reference requirement IDs in tests and run ./scripts/verify.sh --all.
       - Cite applicable requirement IDs in changed EndpointDescription and MCP Description attributes and frontend JSDoc per docs/openspec.md. Check the exported descriptions during verification.
   archive:

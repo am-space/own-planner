@@ -83,7 +83,9 @@ Perform a distinct review pass and revise the plan until all applicable checks p
 
 Share the reviewed plan concisely. For OpenSpec, review scenarios with the author, resolve all
 `NEEDS CLARIFICATION` markers and run `openspec validate --all --strict` before applying the
-change. Outside the pilot continue when the issue is clear and the actions are authorized.
+change. An owner-written `Plan branch` line in the issue already
+[approves the scenarios](../../../docs/openspec.md#scenario-approval). Outside the pilot
+continue when the issue is clear and the actions are authorized.
 Request direction for material product choices or expanded scope.
 
 Do not begin feature implementation until this review is complete.
