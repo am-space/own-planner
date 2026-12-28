@@ -162,7 +162,9 @@ Verify against requirement IDs, sync specs and archive in the implementation PR.
 Run `openspec validate --all --strict` before and after archive.
 If the issue has a `Plan branch` line, follow
 [the handoff rules](docs/openspec.md#hand-a-change-to-an-implementation-agent) to choose the
-branch before implementing.
+branch before implementing. When the repository owner wrote that line, it also
+[approves the scenarios](docs/openspec.md#scenario-approval), so do not ask for approval again
+unless an exception listed there applies.
 
 The following plan lifecycle applies to work outside the pilot.
 
