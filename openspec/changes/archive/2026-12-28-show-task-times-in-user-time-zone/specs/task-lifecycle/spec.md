@@ -15,6 +15,8 @@ The system SHALL remember whether a deadline was given as a date only or with a 
 - **THEN** a fresh MCP read returns `dueAt` of `2026-10-05T00:00:00` and `dueAtIsDateOnly: false`
 - **WHEN** the user replaces the deadline with `2026-10-05T08:30:00`
 - **THEN** a fresh MCP read returns `dueAt` of `2026-10-05T08:30:00` and `dueAtIsDateOnly: false`
+- **WHEN** the user creates tasks with the deadlines `2026-10-05T 00:00` and `2026/10/05T00:00`
+- **THEN** fresh MCP reads return `dueAt` of `2026-10-05T00:00:00` and `dueAtIsDateOnly: false` for both
 
 #### Scenario: Changing the kind of deadline
 - **GIVEN** a task has the deadline `2026-10-05`
@@ -67,6 +69,13 @@ The examples use the en-US format.
 - **GIVEN** the weekly review settings cannot be loaded
 - **WHEN** the user opens a task card
 - **THEN** the card opens and shows its times in the browser's time zone
+
+#### Scenario: Settings load slowly
+- **GIVEN** the user selected Warsaw, and the weekly review settings request does not finish
+- **WHEN** the user opens a task card in a browser set to Los Angeles time
+- **THEN** the card opens within a few seconds and shows its times in Los Angeles time
+- **WHEN** the settings arrive later
+- **THEN** the card shows its times in Warsaw time
 
 ### Requirement: TASK-LIFE-14 Show creation and update times in the user's time zone
 

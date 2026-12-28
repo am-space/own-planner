@@ -159,6 +159,43 @@ public sealed partial class PlannerWorkspaceE2eTests
 		}
 	}
 
+	// TASK-LIFE-13, TASK-LIFE-14
+	[Fact]
+	public async Task Cards_Open_WhileTheTimeZoneSettingsAreStillLoading()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		await RegisterAsync(Page, CreateUser());
+		await using var mcp = await ConnectMcpAsync(Page, ct);
+		var id = (await CallHttpMcpAsync(mcp, "taskitem_create", new(NewTask("Slow", null, null)) { ["dueAt"] = "2026-10-01T00:30:00+02:00" }, ct))
+			.GetProperty("id").GetGuid();
+		(await FetchAsync(Page, "/api/weekly-review/settings", "PUT", new { enabled = false, timeZoneId = "Europe/Warsaw" })).Status.Should().Be(200);
+		await using var context = await NewContextAsync(await Context.StorageStateAsync(), "America/Los_Angeles");
+		var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		await context.RouteAsync("**/api/weekly-review/settings", async route =>
+		{
+			await release.Task;
+			await route.ContinueAsync();
+		});
+		var page = await context.NewPageAsync();
+		var card = page.GetByLabel("Tasks details inspector", new() { Exact = true });
+		try
+		{
+			// A failed detail request is reported at once, without waiting for the settings.
+			await page.GotoAsync($"/planner/tasks?selected={Guid.NewGuid()}");
+			await Expect(card.GetByRole(AriaRole.Alert)).ToBeVisibleAsync(new() { Timeout = 2_000 });
+
+			await page.GotoAsync($"/planner/tasks?selected={id}");
+			await Expect(Detail(card, "Due date")).ToHaveTextAsync("9/30/2026, 3:30:00 PM", new() { Timeout = 10_000 });
+		}
+		finally
+		{
+			release.TrySetResult();
+		}
+
+		// Settings that arrive late still apply.
+		await Expect(Detail(card, "Due date")).ToHaveTextAsync("10/1/2026, 12:30:00 AM");
+	}
+
 	private sealed record Shown(string Timed, string Midnight, string Created, string Updated);
 
 	private Task<IBrowserContext> NewContextAsync(string session, string timeZone)

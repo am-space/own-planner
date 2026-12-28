@@ -65,6 +65,7 @@ public class TaskItemToolsTests
 	[Theory] // TASK-LIFE-12
 	[InlineData("en-US", "10/5/2026")]
 	[InlineData("pl-PL", "5.10.2026")]
+	[InlineData("sa-IN", "5 अक्तूबर: 2026")] // A colon without a clock time
 	public async Task Deadlines_AreDateOnly_OnlyWithoutAClockTimeOrOffset(string culture, string localDate)
 	{
 		var previousCulture = CultureInfo.CurrentCulture;
@@ -76,7 +77,7 @@ public class TaskItemToolsTests
 			foreach (var midnight in new[]
 			{
 				"2026-10-05T00:00", "2026-10-05t00:00:00", "2026-10-05 00:00", $"{localDate} 00:00", "2026-10-05T00:00:00Z",
-				"2026-10-05T02:00+02:00", "2026-10-05Z",
+				"2026-10-05T02:00+02:00", "2026-10-05Z", "2026-10-05T 00:00", "2026-10-05 T00:00", "2026/10/05T00:00",
 			})
 				await AssertKindAsync(midnight, "2026-10-05T00:00:00", false);
 			await AssertKindAsync("2026-10-05T08:30:00", "2026-10-05T08:30:00", false);

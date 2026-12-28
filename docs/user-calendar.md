@@ -59,7 +59,8 @@ both cases, and reports and reviews still treat every deadline as an instant.
 
 The user's timezone is the one selected in weekly review settings. Unlike reports, cards fall back to
 the browser's timezone when none is selected, the settings cannot be loaded or the browser does not
-support it. Cards read `ianaTimeZoneId` from the settings, because browsers reject Windows names such
+support it. If the settings take longer than three seconds, cards open with the browser's timezone and
+switch once the settings arrive. Cards read `ianaTimeZoneId` from the settings, because browsers reject Windows names such
 as `Central European Standard Time`. The saved `timeZoneId` does not change.
 
 West of UTC, a report can therefore place a date-only deadline one day earlier than its card does.

@@ -24,7 +24,7 @@
 
 Keep the existing `DateTime.TryParse` call in the shared create and update path for validation and UTC conversion. Preserve its culture, styles and handling of omitted, empty and cleared deadlines. Determine the flag separately in `TryReadDeadline` while the original text is available.
 
-On .NET 10, `DateOnly.TryParse` accepts both `2026-10-05T00:00` and `2026-10-05T08:30:00`. First check the trimmed input for an ISO date followed by `T` or `t` and a clock time. Treat that form as timed even at midnight. For other accepted inputs, set the flag only if the entire text parses as a date with `DateOnly.TryParse` in the same culture and the parsed UTC value is midnight. This preserves culture-specific dates and keeps space-separated times, offsets and `Z` timed. Only the migration infers date-only status from midnight alone.
+On .NET 10, `DateOnly.TryParse` accepts both `2026-10-05T00:00` and `2026-10-05T08:30:00`. First look for a clock time after any date format: digits around a colon, or a `T` between the date and the time, with optional spaces. This also covers `2026-10-05T 00:00` and `2026/10/05T00:00`. Treat these forms as timed even at midnight. For other accepted inputs, set the flag only if the entire text parses as a date with `DateOnly.TryParse` in the same culture and the parsed UTC value is midnight. This preserves culture-specific dates and keeps space-separated times, offsets and `Z` timed. Only the migration infers date-only status from midnight alone.
 
 The application service receives the flag as an optional argument that defaults to “with a time”. The weekly review's deadline action requires an offset, so it always sets a time and needs no change.
 
@@ -44,7 +44,7 @@ The migration is generated with the EF Core command. One SQL statement is added 
 | Deadline with a time | Date and time in the user's time zone |
 | Created, Updated | Format `createdAt` and `updatedAt` independently in the user's time zone |
 
-The frontend treats a time without a marker as UTC. `PlannerPage` reads the zone once through the existing weekly review settings request. The card waits for the request to finish before displaying times, so they do not jump.
+The frontend treats a time without a marker as UTC. `PlannerPage` reads the zone once through the existing weekly review settings request. The card waits up to three seconds for it, so that the times do not normally change after the card opens. After that it uses the browser's zone, and switches if the settings arrive later. Errors of the card itself are shown at once.
 
 Browsers accept only IANA names, while the settings also accept Windows names such as `Central European Standard Time`. The settings response gains the read-only field `ianaTimeZoneId`, which .NET converts from the saved ID with its built-in mapping: `Central European Standard Time` becomes `Europe/Warsaw`. It is computed when read and never stored, and `timeZoneId` stays as saved. It is null when no zone is selected or no IANA name is known. The owner chose this over a copy of the Unicode mapping table in the frontend, which would need its own updates.
 

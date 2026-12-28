@@ -153,7 +153,8 @@ public sealed partial class McpTransportE2eTests
 
 	private static async Task AssertDeadlineKindsAsync(ToolCall call, Guid listId)
 	{
-		foreach (var (input, dateOnly) in new[] { ("2026-10-05", true), ("2026-10-05T00:00:00Z", false), ("2026-10-05T00:00", false) })
+		foreach (var (input, dateOnly) in new[] { ("2026-10-05", true), ("2026-10-05T00:00:00Z", false), ("2026-10-05T00:00", false),
+			("2026-10-05T 00:00", false), ("2026/10/05T00:00", false) })
 		{
 			var created = await CreatedIdAsync(call, "taskitem_create", new() { ["title"] = "Kind", ["taskListId"] = listId, ["dueAt"] = input });
 			await AssertDeadlineAsync(created, "2026-10-05T00:00:00", dateOnly);
@@ -166,6 +167,8 @@ public sealed partial class McpTransportE2eTests
 			(new() { ["dueAt"] = "2026-10-05T00:00:00Z" }, "2026-10-05T00:00:00", false),
 			(new() { ["dueAt"] = "2026-10-06" }, "2026-10-06T00:00:00", true),
 			(new() { ["dueAt"] = "2026-10-05T08:30:00" }, "2026-10-05T08:30:00", false),
+			(new() { ["dueAt"] = "2026-10-06" }, "2026-10-06T00:00:00", true),
+			(new() { ["dueAt"] = "2026-10-05T 00:00" }, "2026-10-05T00:00:00", false),
 			(new() { ["dueAt"] = "2026-10-06" }, "2026-10-06T00:00:00", true),
 			(new() { ["clearDueAt"] = true }, null, false),
 		})

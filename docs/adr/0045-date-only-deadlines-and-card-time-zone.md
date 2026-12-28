@@ -20,8 +20,8 @@ Required behavior is `TASK-LIFE-12` to `TASK-LIFE-14` in the
 
 `TaskItem.DueAtIsDateOnly` is set only together with `DueAt`. The MCP tool handler decides the kind,
 because only it sees the original text. A clock time or an offset means a deadline with a time, even at
-midnight. `DateOnly.TryParse` also accepts `2026-10-05T08:30:00`, so the handler rules out that form
-first. `DueAt` keeps its value and format, and the flag is added to full task results.
+midnight. `DateOnly.TryParse` also accepts some clock times, such as `2026-10-05T08:30:00`, so the
+handler looks for a clock time first. `DueAt` keeps its value and format, and the flag is added to full task results.
 
 ### 2. Treat earlier midnight deadlines as date-only
 
@@ -31,7 +31,8 @@ not stored, and a plain date is the likelier source.
 ### 3. Use the selected time zone, then the browser's
 
 Cards use the zone from weekly review settings. If it is missing or cannot be used, they use the
-browser's zone. Reports keep their UTC fallback from [ADR-0029](0029-shared-user-calendar.md).
+browser's zone. A card waits up to three seconds for the settings, then opens with the browser's zone
+and switches if they arrive later. Reports keep their UTC fallback from [ADR-0029](0029-shared-user-calendar.md).
 
 The settings accept Windows names, which browsers reject. The server adds a computed `ianaTimeZoneId`
 and leaves the saved name unchanged.

@@ -274,14 +274,15 @@ public partial class TaskItemTools
 		if (string.IsNullOrEmpty(value)) return true;
 		if (!TryParseDeadline(value, out var parsed)) return false;
 		date = parsed;
-		// DateOnly also accepts an ISO date with a "T" clock time, so rule that form out first.
-		isDateOnly = !IsoDateWithTime().IsMatch(value) && parsed.TimeOfDay == TimeSpan.Zero
+		// DateOnly also accepts some clock times, such as "2026-10-05T08:30" and "2026-10-05T 00:00".
+		isDateOnly = !ClockTime().IsMatch(value) && parsed.TimeOfDay == TimeSpan.Zero
 			&& DateOnly.TryParse(value, CultureInfo.CurrentCulture, DateTimeStyles.None, out _);
 		return true;
 	}
 
-	[GeneratedRegex(@"^\s*\d+-\d+-\d+[Tt]\d", RegexOptions.CultureInvariant)]
-	private static partial Regex IsoDateWithTime();
+	/// <summary>Finds a clock time after any date format: digits around a colon, or a "T" between the date and the time.</summary>
+	[GeneratedRegex(@"\d\s*[:Tt]\s*\d", RegexOptions.CultureInvariant)]
+	private static partial Regex ClockTime();
 
 	private static bool TryParseDeadline(string value, out DateTime date) =>
 		// Preserve explicit instants; legacy date-only/offset-free values already represent UTC fields.

@@ -58,6 +58,7 @@ interface PlannerPageProps {
 
 const pageSize = 25;
 const inspectorWidth = 380;
+const settingsWaitMs = 3000;
 const taskStatusOptions: readonly PlannerTaskStatus[] = ['Open', 'Completed', 'All'];
 const goalStatusOptions: readonly PlannerGoalStatus[] = ['Active', 'Paused', 'Achieved', 'Dropped', 'All'];
 const goalHorizonOptions: readonly GoalHorizon[] = ['Monthly', 'Quarterly', 'Yearly', 'TargetDate'];
@@ -65,15 +66,20 @@ const goalHorizonOptions: readonly GoalHorizon[] = ['Monthly', 'Quarterly', 'Yea
 export default function PlannerPage({ section }: PlannerPageProps) {
   const [filterOptions, setFilterOptions] = useState<PlannerFilterOptions | null>(null);
   const [filterOptionsError, setFilterOptionsError] = useState<string | null>(null);
-  // Null until the settings request ends, so that the times on a card do not jump.
+  // Null while waiting for the settings, so that the times on a card do not normally change after it opens.
   const [timeZone, setTimeZone] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    // Slow settings must not keep the cards closed. If they arrive later, the selected zone still applies.
+    const fallback = window.setTimeout(() => setTimeZone(current => current ?? resolveTimeZone(null)), settingsWaitMs);
     apiService.getWeeklyReviewPreferences()
       .then(preferences => preferences.ianaTimeZoneId, () => null)
       .then(selected => { if (active) setTimeZone(resolveTimeZone(selected)); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearTimeout(fallback);
+    };
   }, []);
 
   useEffect(() => {
@@ -312,7 +318,7 @@ function TaskBrowser({
         renderRowAction={renderColor}
         detailTitle={detail?.title ?? 'Task details'}
         // A refresh keeps the open card, and keyboard focus inside it, in place.
-        detailLoading={!timeZone || (detailLoading && detail?.id !== selected)}
+        detailLoading={(!timeZone && !detailError) || (detailLoading && detail?.id !== selected)}
         detailError={detailError}
         detail={detail && timeZone && (
           <DetailStack>
@@ -458,7 +464,7 @@ function GoalBrowser({ timeZone }: { timeZone: string | null }) {
         </>
       )}
       detailTitle={detail?.title ?? 'Goal details'}
-      detailLoading={!timeZone || detailLoading}
+      detailLoading={(!timeZone && !detailError) || detailLoading}
       detailError={detailError}
       detail={detail && timeZone && (
         <DetailStack>
@@ -595,7 +601,7 @@ function NoteBrowser({
         </>
       )}
       detailTitle={detail?.title ?? 'Note details'}
-      detailLoading={!timeZone || detailLoading}
+      detailLoading={(!timeZone && !detailError) || detailLoading}
       detailError={detailError}
       detail={detail && timeZone && (
         <DetailStack>
