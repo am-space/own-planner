@@ -43,6 +43,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 		task.Property(t => t.CreatedAt);
 		task.Property(t => t.UpdatedAt);
 		task.Property(t => t.DueAt);
+		task.Property(t => t.DueAtIsDateOnly);
 		task.Property(t => t.CompletedAt);
 		task.Property(t => t.TaskListId).IsRequired();
 		task.Property(t => t.ActiveTaskListId);

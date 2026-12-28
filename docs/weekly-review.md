@@ -197,7 +197,7 @@ Additive cookie-authenticated endpoints under `/api/weekly-review`:
 
 | Endpoint | Behavior |
 | --- | --- |
-| `GET settings` | Read-only preferences lookup; unconfigured defaults create no rows |
+| `GET settings` | Read-only preferences lookup; unconfigured defaults create no rows. `ianaTimeZoneId` is the computed IANA name of `timeZoneId` for browsers |
 | `PUT settings` | Explicit enabled, timezone, week start (0=Sunday…6=Saturday), HH:mm, telegram channel |
 | `POST open?reviewId=&targetWeek=&offset=&limit=` | Open/resume and retrieve a fresh page |
 | `GET {id}/occurrences?taskId=&offset=&limit=&occurrenceDate=` | Read independent occurrence details without opening/claiming guidance |

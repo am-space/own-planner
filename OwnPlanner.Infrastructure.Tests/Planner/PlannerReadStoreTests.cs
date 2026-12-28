@@ -66,6 +66,12 @@ public partial class PlannerReadStoreTests
 		detail.Should().NotBeNull();
 		detail!.Description.Should().Be(longDescription);
 		detail.ContextName.Should().Be("Work");
+		detail.DueAtIsDateOnly.Should().BeFalse();
+
+		// TASK-LIFE-13
+		first.SetDueAt(new DateTime(2026, 10, 5), isDateOnly: true);
+		await db.SaveChangesAsync(ct);
+		(await store.GetTaskAsync(first.Id, ct))!.DueAtIsDateOnly.Should().BeTrue();
 	}
 
 	[Fact]

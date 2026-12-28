@@ -6,16 +6,18 @@ namespace OwnPlanner.Application.Tasks;
 public interface ITaskItemService
 {
 	/// <summary>Creates a task. An omitted classification stays Undecided; it is never inferred from other fields.</summary>
-	/// <remarks>A missing or archived list throws <see cref="KeyNotFoundException"/>, and nothing is saved.</remarks>
-	Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided);
+	/// <remarks>A missing or archived list throws <see cref="KeyNotFoundException"/>, and nothing is saved.
+	/// dueAtIsDateOnly marks a deadline given without a time; dueAt must then be midnight UTC of that date.</remarks>
+	Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided, bool dueAtIsDateOnly = false);
 	Task<TaskItemDto?> GetAsync(Guid id, CancellationToken ct = default);
 	Task<IReadOnlyList<TaskItemDto>> ListAsync(bool includeCompleted = true, CancellationToken ct = default);
 	Task<IReadOnlyList<TaskItemDto>> ListByTaskListAsync(Guid taskListId, bool includeCompleted = true, CancellationToken ct = default);
 	Task<IReadOnlyList<TaskItemDto>> ListByGoalAsync(Guid goalId, bool includeCompleted = true, CancellationToken ct = default);
 	/// <summary>Updates supplied fields; omitted or null values leave existing values unchanged.</summary>
 	/// <remarks>clearDueAt clears the deadline even when dueAt is supplied; focus date is unaffected.
-	/// clearGoalId similarly takes precedence over goalId. clearDueAt follows ct to preserve positional callers.</remarks>
-	Task<TaskItemDto> UpdateAsync(Guid id, string? title = null, string? description = null, DateTime? dueAt = null, bool? isImportant = null, Guid? goalId = null, bool clearGoalId = false, CancellationToken ct = default, bool clearDueAt = false);
+	/// clearGoalId similarly takes precedence over goalId. clearDueAt follows ct to preserve positional callers.
+	/// dueAtIsDateOnly describes a supplied dueAt as in CreateAsync, and is ignored when dueAt is omitted or cleared.</remarks>
+	Task<TaskItemDto> UpdateAsync(Guid id, string? title = null, string? description = null, DateTime? dueAt = null, bool? isImportant = null, Guid? goalId = null, bool clearGoalId = false, CancellationToken ct = default, bool clearDueAt = false, bool dueAtIsDateOnly = false);
 	/// <summary>Records the user's explicit classification of a task or a whole series, idempotently.</summary>
 	/// <remarks>Changes nothing else, including UpdatedAt and completion snapshots, and is allowed in an archived
 	/// list. A missing or trashed task throws <see cref="KeyNotFoundException"/>.</remarks>

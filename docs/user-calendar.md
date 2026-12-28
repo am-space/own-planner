@@ -7,7 +7,7 @@ reminders, write settings, open a review or consume review guidance.
 If no timezone is selected, ordinary reports use UTC and return `fallbackExplanation` asking the
 user to select a timezone. The stored week start is retained; unconfigured settings default to
 Monday. Chat is instructed to disclose this fallback. No timezone is inferred from the browser,
-server or language. Manual weekly review still requires an explicit timezone.
+server or language. [Planner cards](#dates-on-planner-cards) are the only exception. Manual weekly review still requires an explicit timezone.
 
 | `calendarPeriod` | Meaning |
 | --- | --- |
@@ -44,6 +44,28 @@ the supplied calendar fields, including any legacy time component, and label the
 applying the supplied offset. For example, `2026-08-19T00:30:00+02:00` is a deadline at
 `2026-08-18T22:30:00Z`, but a focus value on August 19 at 00:30. Date-only focus input remains
 supported. Existing culture-sensitive date formats remain accepted.
+
+A task also stores whether its deadline was given as a date only (`dueAtIsDateOnly`). A clock time or
+an offset makes it a deadline with a time, even at midnight. The stored `dueAt` is midnight UTC in
+both cases, and reports and reviews still treat every deadline as an instant.
+
+## Dates on Planner cards
+
+| Value | Display |
+| --- | --- |
+| Focus date, goal target date, date-only deadline | The calendar date, the same in every timezone |
+| Deadline with a time | Date and time in the user's timezone |
+| Created and Updated on task, goal and note cards | Date and time in the user's timezone |
+
+The user's timezone is the one selected in weekly review settings. Unlike reports, cards fall back to
+the browser's timezone when none is selected, the settings cannot be loaded or the browser does not
+support it. If the settings take longer than three seconds, cards open with the browser's timezone and
+switch once the settings arrive. Cards read `ianaTimeZoneId` from the settings, because browsers reject Windows names such
+as `Central European Standard Time`. The saved `timeZoneId` does not change.
+
+West of UTC, a report can therefore place a date-only deadline one day earlier than its card does.
+See [ADR-0045](adr/0045-date-only-deadlines-and-card-time-zone.md) and `TASK-LIFE-12` to
+`TASK-LIFE-14` in the [task lifecycle specification](../openspec/specs/task-lifecycle/spec.md).
 
 Previously, task tools used default `DateTime.TryParse`, which converted offset-bearing inputs to
 server-local time before domain setters labelled those fields UTC. This could shift persisted

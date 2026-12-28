@@ -19,6 +19,8 @@ public record TaskItemDto(
 )
 {
 	public bool IsRecurring { get; init; }
+	/// <summary>True when the deadline is a calendar date without a time; DueAt is then midnight UTC of that date.</summary>
+	public bool DueAtIsDateOnly { get; init; }
 	/// <summary>Current user choice; a series has one value for all its occurrences.</summary>
 	[JsonConverter(typeof(JsonStringEnumConverter))]
 	public TaskClassification Classification { get; init; }

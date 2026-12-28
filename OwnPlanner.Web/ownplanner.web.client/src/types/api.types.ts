@@ -208,6 +208,8 @@ export interface PlannerTaskSummary {
 
 export interface PlannerTaskDetail extends Omit<PlannerTaskSummary, 'descriptionPreview'> {
   description: string | null;
+  /** The deadline is a calendar date without a time. */
+  dueAtIsDateOnly: boolean;
   createdAt: string;
   completedAt: string | null;
   classificationAtCompletion: TaskClassification | null;
@@ -300,6 +302,8 @@ export interface PlannerFilterOptions {
 export interface WeeklyReviewPreferences {
   enabled: boolean;
   timeZoneId: string | null;
+  /** Read-only IANA name of timeZoneId, which can also be a Windows name. */
+  ianaTimeZoneId?: string | null;
   weekStart: number;
   reminderTime: string;
   channel: string;

@@ -67,6 +67,23 @@ public sealed partial class WeeklyReviewTests : IAsyncLifetime
 		(await Service.GetPreferencesAsync(Ct)).TimeZoneId.Should().Be("Europe/London");
 	}
 
+	[Theory] // TASK-LIFE-13
+	[InlineData(null, null)]
+	[InlineData("Europe/Warsaw", "Europe/Warsaw")]
+	[InlineData("Central European Standard Time", "Europe/Warsaw")]
+	[InlineData("Pacific Standard Time", "America/Los_Angeles")]
+	public async Task SavedTimeZone_HasAnIanaNameForBrowsers_AndStaysAsSaved(string? saved, string? iana)
+	{
+		await Service.ConfigureAsync(false, saved, 1, "18:00", ct: Ct);
+
+		var preferences = await Service.GetPreferencesAsync(Ct);
+
+		preferences.TimeZoneId.Should().Be(saved);
+		preferences.IanaTimeZoneId.Should().Be(iana);
+		JsonSerializer.SerializeToElement(preferences, JsonSerializerOptions.Web).GetProperty("ianaTimeZoneId").GetString().Should().Be(iana);
+		new WeeklyReviewPreferences { TimeZoneId = "Not/AZone" }.IanaTimeZoneId.Should().BeNull();
+	}
+
 	[Fact]
 	public async Task PersistenceModelMigrationPreservesExistingReviewAndPreferenceData()
 	{

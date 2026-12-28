@@ -47,6 +47,7 @@ import type {
   PlannerTaskSummary,
   TaskClassification,
 } from '../types/api.types';
+import { formatCalendarDate, formatMoment, resolveTimeZone } from '../utils/dateFormat';
 import type { PlannerShellOutletContext } from '../components/PlannerShell';
 
 type PlannerSection = 'tasks' | 'goals' | 'notes';
@@ -57,6 +58,7 @@ interface PlannerPageProps {
 
 const pageSize = 25;
 const inspectorWidth = 380;
+const settingsWaitMs = 3000;
 const taskStatusOptions: readonly PlannerTaskStatus[] = ['Open', 'Completed', 'All'];
 const goalStatusOptions: readonly PlannerGoalStatus[] = ['Active', 'Paused', 'Achieved', 'Dropped', 'All'];
 const goalHorizonOptions: readonly GoalHorizon[] = ['Monthly', 'Quarterly', 'Yearly', 'TargetDate'];
@@ -64,6 +66,21 @@ const goalHorizonOptions: readonly GoalHorizon[] = ['Monthly', 'Quarterly', 'Yea
 export default function PlannerPage({ section }: PlannerPageProps) {
   const [filterOptions, setFilterOptions] = useState<PlannerFilterOptions | null>(null);
   const [filterOptionsError, setFilterOptionsError] = useState<string | null>(null);
+  // Null while waiting for the settings, so that the times on a card do not normally change after it opens.
+  const [timeZone, setTimeZone] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    // Slow settings must not keep the cards closed. If they arrive later, the selected zone still applies.
+    const fallback = window.setTimeout(() => setTimeZone(current => current ?? resolveTimeZone(null)), settingsWaitMs);
+    apiService.getWeeklyReviewPreferences()
+      .then(preferences => preferences.ianaTimeZoneId, () => null)
+      .then(selected => { if (active) setTimeZone(resolveTimeZone(selected)); });
+    return () => {
+      active = false;
+      window.clearTimeout(fallback);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -79,9 +96,9 @@ export default function PlannerPage({ section }: PlannerPageProps) {
 
   return (
     <Box sx={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 0 }}>
-      {section === 'tasks' && <TaskBrowser filterOptions={filterOptions} filterOptionsError={filterOptionsError} />}
-      {section === 'goals' && <GoalBrowser />}
-      {section === 'notes' && <NoteBrowser filterOptions={filterOptions} filterOptionsError={filterOptionsError} />}
+      {section === 'tasks' && <TaskBrowser timeZone={timeZone} filterOptions={filterOptions} filterOptionsError={filterOptionsError} />}
+      {section === 'goals' && <GoalBrowser timeZone={timeZone} />}
+      {section === 'notes' && <NoteBrowser timeZone={timeZone} filterOptions={filterOptions} filterOptionsError={filterOptionsError} />}
     </Box>
   );
 }
@@ -89,11 +106,15 @@ export default function PlannerPage({ section }: PlannerPageProps) {
 /**
  * @screen /planner/tasks
  * @requirement TASK-LIFE-02
+ * @requirement TASK-LIFE-13
+ * @requirement TASK-LIFE-14
  */
 function TaskBrowser({
+  timeZone,
   filterOptions,
   filterOptionsError,
 }: {
+  timeZone: string | null;
   filterOptions: PlannerFilterOptions | null;
   filterOptionsError: string | null;
 }) {
@@ -297,9 +318,9 @@ function TaskBrowser({
         renderRowAction={renderColor}
         detailTitle={detail?.title ?? 'Task details'}
         // A refresh keeps the open card, and keyboard focus inside it, in place.
-        detailLoading={detailLoading && detail?.id !== selected}
+        detailLoading={(!timeZone && !detailError) || (detailLoading && detail?.id !== selected)}
         detailError={detailError}
-        detail={detail && (
+        detail={detail && timeZone && (
           <DetailStack>
             <DetailText label="Description" value={detail.description} multiline />
             <DetailText label="Status" value={detail.recurrence ? (detail.isCompleted ? 'Series ended' : 'Active series') : (detail.isCompleted ? 'Completed' : 'Open')} />
@@ -312,10 +333,10 @@ function TaskBrowser({
             <DetailText label="Task list" value={detail.taskListName} />
             <DetailText label="Context" value={detail.contextName} />
             <DetailText label="Goal" value={detail.goalName} />
-            <DetailText label="Focus date" value={formatDate(detail.focusAt)} />
-            <DetailText label="Due date" value={formatDate(detail.dueAt)} />
-            <DetailText label="Created" value={formatDate(detail.createdAt, true)} />
-            <DetailText label="Updated" value={formatDate(detail.updatedAt, true)} />
+            <DetailText label="Focus date" value={formatCalendarDate(detail.focusAt)} />
+            <DetailText label="Due date" value={detail.dueAtIsDateOnly ? formatCalendarDate(detail.dueAt) : formatMoment(detail.dueAt, timeZone)} />
+            <DetailText label="Created" value={formatMoment(detail.createdAt, timeZone)} />
+            <DetailText label="Updated" value={formatMoment(detail.updatedAt, timeZone)} />
           </DetailStack>
         )}
       />
@@ -341,7 +362,7 @@ function RecurrenceDetails({ recurrence, onSelect }: { recurrence: PlannerRecurr
   </Stack>;
 }
 
-function GoalBrowser() {
+function GoalBrowser({ timeZone }: { timeZone: string | null }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get('search') ?? '';
   const status = readCanonicalQueryValue(searchParams, 'status', goalStatusOptions, 'Active');
@@ -443,19 +464,19 @@ function GoalBrowser() {
         </>
       )}
       detailTitle={detail?.title ?? 'Goal details'}
-      detailLoading={detailLoading}
+      detailLoading={(!timeZone && !detailError) || detailLoading}
       detailError={detailError}
-      detail={detail && (
+      detail={detail && timeZone && (
         <DetailStack>
           <DetailText label="Description" value={detail.description} multiline />
           <DetailText label="Status" value={detail.status} />
           <DetailText label="Horizon" value={splitLabel(detail.horizon)} />
           <DetailText label="Target period" value={detail.targetPeriod} />
-          <DetailText label="Target date" value={formatDate(detail.targetDate)} />
+          <DetailText label="Target date" value={formatCalendarDate(detail.targetDate)} />
           <DetailText label="Metric" value={detail.metric} />
           <DetailText label="Current value" value={detail.metricCurrent} />
-          <DetailText label="Created" value={formatDate(detail.createdAt, true)} />
-          <DetailText label="Updated" value={formatDate(detail.updatedAt, true)} />
+          <DetailText label="Created" value={formatMoment(detail.createdAt, timeZone)} />
+          <DetailText label="Updated" value={formatMoment(detail.updatedAt, timeZone)} />
         </DetailStack>
       )}
     />
@@ -463,9 +484,11 @@ function GoalBrowser() {
 }
 
 function NoteBrowser({
+  timeZone,
   filterOptions,
   filterOptionsError,
 }: {
+  timeZone: string | null;
   filterOptions: PlannerFilterOptions | null;
   filterOptionsError: string | null;
 }) {
@@ -578,17 +601,17 @@ function NoteBrowser({
         </>
       )}
       detailTitle={detail?.title ?? 'Note details'}
-      detailLoading={detailLoading}
+      detailLoading={(!timeZone && !detailError) || detailLoading}
       detailError={detailError}
-      detail={detail && (
+      detail={detail && timeZone && (
         <DetailStack>
           <DetailText label="Content" value={detail.content} multiline />
           <DetailText label="Pinned" value={detail.isPinned ? 'Yes' : 'No'} />
           <DetailText label="Note list" value={detail.noteListName} />
           <DetailText label="Context" value={detail.contextName} />
           <DetailText label="Goal" value={detail.goalName} />
-          <DetailText label="Created" value={formatDate(detail.createdAt, true)} />
-          <DetailText label="Updated" value={formatDate(detail.updatedAt, true)} />
+          <DetailText label="Created" value={formatMoment(detail.createdAt, timeZone)} />
+          <DetailText label="Updated" value={formatMoment(detail.updatedAt, timeZone)} />
         </DetailStack>
       )}
     />
@@ -818,13 +841,6 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Failed to load planner data.';
 }
 
-function formatDate(value: string | null, includeTime = false) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return includeTime ? date.toLocaleString() : date.toLocaleDateString();
-}
-
 function splitLabel(value: string) {
   return value.replace(/([a-z])([A-Z])/g, '$1 $2');
 }
@@ -834,5 +850,5 @@ function joinMetadata(...values: Array<string | null | undefined>) {
 }
 
 function formatGoalTarget(goal: PlannerGoalSummary) {
-  return goal.targetDate ? formatDate(goal.targetDate) : goal.targetPeriod;
+  return goal.targetDate ? formatCalendarDate(goal.targetDate) : goal.targetPeriod;
 }

@@ -55,9 +55,49 @@ public class TaskItemToolsTests
 		await _tools.UpdateTask(id, dueAt: input);
 
 		await _service.Received(1).CreateAsync("Deadline", listId,
-			dueAt: Arg.Is<DateTime?>(value => value == expected && value.Value.Kind == DateTimeKind.Utc), ct: Arg.Any<CancellationToken>());
+			dueAt: Arg.Is<DateTime?>(value => value == expected && value.Value.Kind == DateTimeKind.Utc), ct: Arg.Any<CancellationToken>(),
+			dueAtIsDateOnly: input == "2026-08-19");
 		await _service.Received(1).UpdateAsync(id,
-			dueAt: Arg.Is<DateTime?>(value => value == expected && value.Value.Kind == DateTimeKind.Utc), ct: Arg.Any<CancellationToken>());
+			dueAt: Arg.Is<DateTime?>(value => value == expected && value.Value.Kind == DateTimeKind.Utc), ct: Arg.Any<CancellationToken>(),
+			dueAtIsDateOnly: input == "2026-08-19");
+	}
+
+	[Theory] // TASK-LIFE-12
+	[InlineData("en-US", "10/5/2026")]
+	[InlineData("pl-PL", "5.10.2026")]
+	[InlineData("sa-IN", "5 अक्तूबर: 2026")] // A colon without a clock time
+	public async Task Deadlines_AreDateOnly_OnlyWithoutAClockTimeOrOffset(string culture, string localDate)
+	{
+		var previousCulture = CultureInfo.CurrentCulture;
+		try
+		{
+			CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+			foreach (var date in new[] { "2026-10-05", " 2026-10-05 ", localDate })
+				await AssertKindAsync(date, "2026-10-05T00:00:00", true);
+			foreach (var midnight in new[]
+			{
+				"2026-10-05T00:00", "2026-10-05t00:00:00", "2026-10-05 00:00", $"{localDate} 00:00", "2026-10-05T00:00:00Z",
+				"2026-10-05T02:00+02:00", "2026-10-05Z", "2026-10-05T 00:00", "2026-10-05 T00:00", "2026/10/05T00:00",
+			})
+				await AssertKindAsync(midnight, "2026-10-05T00:00:00", false);
+			await AssertKindAsync("2026-10-05T08:30:00", "2026-10-05T08:30:00", false);
+			await AssertKindAsync("2026-10-05 08:30", "2026-10-05T08:30:00", false);
+		}
+		finally
+		{
+			CultureInfo.CurrentCulture = previousCulture;
+		}
+
+		async Task AssertKindAsync(string input, string expectedUtc, bool dateOnly)
+		{
+			_service.ClearReceivedCalls();
+			var expected = DateTime.Parse(expectedUtc, CultureInfo.InvariantCulture);
+			var id = Guid.NewGuid();
+			await _tools.CreateTask("Deadline", id, dueAt: input);
+			await _tools.UpdateTask(id, dueAt: input);
+			await _service.Received(1).CreateAsync("Deadline", id, dueAt: expected, ct: Arg.Any<CancellationToken>(), dueAtIsDateOnly: dateOnly);
+			await _service.Received(1).UpdateAsync(id, dueAt: expected, ct: Arg.Any<CancellationToken>(), dueAtIsDateOnly: dateOnly);
+		}
 	}
 
 	[Theory] // TASK-LIFE-07
@@ -149,7 +189,7 @@ public class TaskItemToolsTests
 			await _tools.UpdateTask(id, dueAt: input);
 			await _tools.SetTaskFocusDate(id, input);
 
-			await _service.Received(1).UpdateAsync(id, dueAt: expected, ct: Arg.Any<CancellationToken>());
+			await _service.Received(1).UpdateAsync(id, dueAt: expected, ct: Arg.Any<CancellationToken>(), dueAtIsDateOnly: true);
 			await _service.Received(1).SetFocusDateAsync(id, expected, Arg.Any<CancellationToken>());
 		}
 		finally
@@ -206,7 +246,8 @@ public class TaskItemToolsTests
 	{
 		var id = Guid.NewGuid();
 		await _tools.UpdateTask(id, dueAt: dueAt);
-		await _service.Received(1).UpdateAsync(id, dueAt: string.IsNullOrEmpty(dueAt) ? null : new DateTime(2026, 9, 20), ct: Arg.Any<CancellationToken>());
+		await _service.Received(1).UpdateAsync(id, dueAt: string.IsNullOrEmpty(dueAt) ? null : new DateTime(2026, 9, 20), ct: Arg.Any<CancellationToken>(),
+			dueAtIsDateOnly: !string.IsNullOrEmpty(dueAt));
 	}
 
 	[Fact] // TASK-LIFE-06

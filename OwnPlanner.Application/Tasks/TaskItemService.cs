@@ -16,7 +16,7 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 	private readonly ITaskItemRepository _repository = repository;
 	private readonly ITaskListRepository _taskListRepository = taskListRepository;
 
-	public async Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided)
+	public async Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided, bool dueAtIsDateOnly = false)
 	{
 		// Validate that the task list exists and accepts new tasks
 		var taskList = await _taskListRepository.GetAsync(taskListId, ct);
@@ -25,7 +25,8 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 		if (taskList.IsArchived)
 			throw new KeyNotFoundException($"TaskList {taskListId} is archived");
 
-		var item = new TaskItem(title, taskListId, description, dueAt, isImportant, goalId);
+		var item = new TaskItem(title, taskListId, description, isImportant: isImportant, goalId: goalId);
+		item.SetDueAt(dueAt, dueAtIsDateOnly);
 		item.SetClassification(classification);
 		await _repository.AddAsync(item, ct);
 		return Map(item);
@@ -49,7 +50,7 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 		return items.Select(Map).ToList();
 	}
 
-	public async Task<TaskItemDto> UpdateAsync(Guid id, string? title = null, string? description = null, DateTime? dueAt = null, bool? isImportant = null, Guid? goalId = null, bool clearGoalId = false, CancellationToken ct = default, bool clearDueAt = false)
+	public async Task<TaskItemDto> UpdateAsync(Guid id, string? title = null, string? description = null, DateTime? dueAt = null, bool? isImportant = null, Guid? goalId = null, bool clearGoalId = false, CancellationToken ct = default, bool clearDueAt = false, bool dueAtIsDateOnly = false)
 	{
 		return Map(await ChangeAsync(id, item =>
 		{
@@ -60,7 +61,7 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 			if (clearDueAt)
 				item.SetDueAt(null);
 			else if (dueAt is not null)
-				item.SetDueAt(dueAt);
+				item.SetDueAt(dueAt, dueAtIsDateOnly);
 			if (isImportant.HasValue)
 				item.SetImportant(isImportant.Value);
 			if (clearGoalId)
@@ -228,6 +229,7 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 	)
 	{
 		IsRecurring = item.Recurrence is not null,
+		DueAtIsDateOnly = item.DueAtIsDateOnly,
 		Classification = item.Classification,
 		ClassificationAtCompletion = item.ClassificationAtCompletion,
 		GoalIdAtCompletion = item.GoalIdAtCompletion

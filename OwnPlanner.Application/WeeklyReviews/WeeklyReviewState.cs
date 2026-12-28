@@ -6,6 +6,11 @@ public sealed class WeeklyReviewPreferences
 	public int Id { get; set; } = 1;
 	public bool Enabled { get; set; }
 	public string? TimeZoneId { get; set; }
+	/// <summary>
+	/// IANA name of <see cref="TimeZoneId"/> for browsers, which reject Windows names. Computed and never stored.
+	/// Null when no timezone is selected or no IANA name is known.
+	/// </summary>
+	public string? IanaTimeZoneId => WeeklyReviewCalendar.ToIanaId(TimeZoneId);
 	public int WeekStart { get; set; } = 1;
 	public string ReminderTime { get; set; } = "18:00";
 	public string Channel { get; set; } = "telegram";
