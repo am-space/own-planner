@@ -6,6 +6,7 @@ namespace OwnPlanner.Application.Tasks;
 public interface ITaskItemService
 {
 	/// <summary>Creates a task. An omitted classification stays Undecided; it is never inferred from other fields.</summary>
+	/// <remarks>A missing or archived list throws <see cref="KeyNotFoundException"/>, and nothing is saved.</remarks>
 	Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided);
 	Task<TaskItemDto?> GetAsync(Guid id, CancellationToken ct = default);
 	Task<IReadOnlyList<TaskItemDto>> ListAsync(bool includeCompleted = true, CancellationToken ct = default);

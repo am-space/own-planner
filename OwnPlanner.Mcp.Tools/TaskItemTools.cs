@@ -28,7 +28,7 @@ public class TaskItemTools
 		_calendar = calendar;
 	}
 
-	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03] [TASK-LIFE-10]")]
+	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required and must identify a list that is not archived. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03] [TASK-LIFE-10] [TASK-LIFE-11]")]
 	public async Task<object> CreateTask(string title, Guid taskListId, string? description = null, string? dueAt = null, Guid? goalId = null, string? classification = null)
 	{
 		var selected = TaskClassification.Undecided;
