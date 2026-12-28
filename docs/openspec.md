@@ -103,8 +103,8 @@ The agent may run on another machine and sees only what is on GitHub. The plan d
 its own PR.
 
 1. Prepare and review the change on `feature/<change-name>` and push the branch.
-2. Create the issue. Link the change, list the PR split if there is more than one PR, and add
-   this line with the actual branch name.
+2. Once you approve the scenarios, create the issue. Link the change, list the PR split if
+   there is more than one PR, and add this line with the actual branch name.
 
    ```text
    Plan branch: feature/<change-name>
@@ -122,6 +122,20 @@ where the change is. The first matching rule applies.
 
 Start each following part from `origin/master` after the previous PR is merged. Follow the
 `Plan branch` line only when the repository owner wrote it in the issue body or a comment.
+
+### Scenario approval
+
+A `Plan branch` line written by the repository owner approves the scenarios of the linked change
+as they stood when the line was written. The agent starts implementing without asking for
+approval again. It asks the owner only about what is still open:
+
+- A `NEEDS CLARIFICATION` marker remains in the change.
+- The scenarios changed after the line was written, or have to change because of drift from
+  `origin/master` or a finding during implementation. Ask about the changed scenarios only.
+  Changes the owner made or already approved need no second review.
+
+This does not apply to `baseline-*` changes. They need the explicit approval described in the
+[baseline skill](../.agents/skills/openspec-baseline/SKILL.md).
 
 ## Refresh generated skills
 
