@@ -22,7 +22,9 @@
 
 ### 2. Detect a date-only deadline in the tool handler
 
-The handler is the only place that sees the original text. `TryReadDeadline`, already shared by creation and update, also reports whether the text holds only a date. It uses the framework's date-only parser with the same culture as today, so the accepted formats do not change. `T00:00` without an offset counts as a time, because the user or client wrote one.
+Keep the existing `DateTime.TryParse` call in the shared create and update path for validation and UTC conversion. Preserve its culture, styles and handling of omitted, empty and cleared deadlines. Determine the flag separately in `TryReadDeadline` while the original text is available.
+
+On .NET 10, `DateOnly.TryParse` accepts both `2026-10-05T00:00` and `2026-10-05T08:30:00`. First check the trimmed input for an ISO date followed by `T` or `t` and a clock time. Treat that form as timed even at midnight. For other accepted inputs, set the flag only if the entire text parses as a date with `DateOnly.TryParse` in the same culture and the parsed UTC value is midnight. This preserves culture-specific dates and keeps space-separated times, offsets and `Z` timed. Only the migration infers date-only status from midnight alone.
 
 The application service receives the flag as an optional argument that defaults to “with a time”. The weekly review's deadline action requires an offset, so it always sets a time and needs no change.
 
@@ -40,9 +42,13 @@ The migration is generated with the EF Core command. One SQL statement is added 
 |---|---|
 | Focus date, goal target date, date-only deadline | Calendar date, no conversion |
 | Deadline with a time | Date and time in the user's time zone |
-| Created, Updated | Date and time in the user's time zone |
+| Created, Updated | Format `createdAt` and `updatedAt` independently in the user's time zone |
 
-The frontend treats a time without a marker as UTC. `PlannerPage` reads the zone once through the existing weekly review settings request, which does not change the settings. The card does not show times until that request has finished, so they do not jump. If it fails, or the browser does not know the zone, the browser's zone is used.
+The frontend treats a time without a marker as UTC. `PlannerPage` reads the zone once through the existing weekly review settings request. The card waits for the request to finish before displaying times, so they do not jump.
+
+Use the saved ID directly if `Intl.DateTimeFormat` accepts it. Otherwise look up the Windows ID case-insensitively in a bundled table of the world defaults (territory `001`) from [Unicode CLDR windowsZones.xml](https://github.com/unicode-org/cldr/blob/main/common/supplemental/windowsZones.xml). Record the CLDR version with the table. For example, `Central European Standard Time` maps to `Europe/Warsaw`. Format with the mapped zone so daylight saving rules apply at each instant. This lookup runs locally and leaves the stored ID and settings API unchanged.
+
+Use the browser's zone only when the request fails, no zone is selected, or neither the original nor a mapped ID works. Share this resolution across task, goal and note cards.
 
 `docs/user-calendar.md` says that no zone is taken from the browser. That stays true for reports and gets an exception for the cards.
 
