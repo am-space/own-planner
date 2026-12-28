@@ -86,7 +86,8 @@ compact task-list responses still omit null fields. General's task-management sk
 Planning execution use the explicit flag and confirm removal from the tool result. Proposal and
 read-only modes cannot write. Refresh deadline reports after clearing; prior reports are snapshots.
 There is no separate HTTP task-update endpoint or client deadline editor, and no database migration.
-See [ADR-0023](adr/0023-explicit-task-deadline-clearing.md).
+See [ADR-0023](adr/0023-explicit-task-deadline-clearing.md) and `TASK-LIFE-05` and `TASK-LIFE-06` in the
+[task lifecycle specification](../openspec/specs/task-lifecycle/spec.md).
 
 ## Dynamic chat skills
 

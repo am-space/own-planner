@@ -1,0 +1,189 @@
+# task-lifecycle Specification
+
+## Purpose
+
+Users can record a one-time task, change its details, complete it and reopen it. Each action changes only what the user asked for, and the task stays private to its owner.
+
+## Requirements
+
+### Requirement: TASK-LIFE-01 Completion time of an ordinary task
+
+Completing an open ordinary task SHALL mark it completed and record the time. Completing it again SHALL succeed without changing the task. The color and goal recorded at completion follow `TASK-COLOR-09`.
+
+#### Scenario: Completing a task
+- **GIVEN** an open task has a description, a deadline, a focus date and a goal
+- **WHEN** the user completes it through MCP
+- **THEN** a fresh read shows it completed with a completion time and its other details unchanged
+- **AND** its card in Tasks shows the status Completed
+
+#### Scenario: Repeating the completion
+- **GIVEN** the user completed a task at T1
+- **WHEN** the user completes the same task again at T2
+- **THEN** the request succeeds
+- **AND** a fresh read still shows T1 as the completion time and the same update time as before the repeat
+
+### Requirement: TASK-LIFE-02 Create a task in an active list
+
+Users SHALL be able to create a task through MCP by giving a title and one of their active lists. Details that were not given SHALL stay empty. Spaces around the title and description are removed.
+
+#### Scenario: Title and list only
+- **WHEN** the user creates “Renew the domain” in one of their active lists without other details
+- **THEN** the task is open and not important, and has no description, deadline, focus date, goal or completion time
+
+#### Scenario: Optional details
+- **WHEN** the user creates “  Renew the domain  ” in one of their active lists with the description “  Ask for an invoice  ”, a deadline and an existing goal
+- **THEN** a fresh read shows “Renew the domain”, “Ask for an invoice”, that deadline and that goal
+
+#### Scenario: Finding the new task in Tasks
+- **GIVEN** the user created “Renew the domain” with a description in an active list through MCP
+- **WHEN** the user finds it in Tasks and opens its card
+- **THEN** the row shows the title and the list name
+- **AND** the card shows the title, the full description, the status Open and the list name
+
+### Requirement: TASK-LIFE-03 Reject a task without a title or an accessible list
+
+The system SHALL reject creation when the title is missing or blank, or when the list does not exist among the user's lists. A rejected request SHALL NOT create a task.
+
+#### Scenario: Blank title
+- **WHEN** the user tries to create a task with an empty title and then with a title made of spaces
+- **THEN** both requests fail and the number of tasks stays the same
+
+#### Scenario: Missing list
+- **WHEN** the user tries to create a task with a list ID that does not exist
+- **THEN** the response says that the list was not found and the number of tasks stays the same
+
+#### Scenario: Another user's list
+- **GIVEN** a list exists only in user A's data
+- **WHEN** user B tries to create a task with that list ID
+- **THEN** the response matches the response for a missing list, apart from the list ID repeated from the request
+- **AND** neither user has a new task
+
+### Requirement: TASK-LIFE-04 Change only the requested details
+
+An update SHALL change only the details included in the request. Omitted details SHALL keep their values, whether the task is open or completed. Preservation of color follows `TASK-COLOR-03`.
+
+#### Scenario: Changing only the title
+- **GIVEN** an important green task has a description, a deadline, a focus date and a goal
+- **WHEN** the user changes only the title
+- **THEN** a fresh read shows the new title
+- **AND** the description, list, importance, deadline, focus date, goal, color and status are unchanged
+
+#### Scenario: A request without changes
+- **WHEN** the user sends an update that contains only the task ID
+- **THEN** the request succeeds and the task, including its update time, is unchanged
+
+#### Scenario: Changing importance
+- **WHEN** the user marks a task as important and later removes the mark
+- **THEN** a fresh read shows the latest choice each time and all other details are unchanged
+
+#### Scenario: Clearing the description
+- **GIVEN** a task has a description
+- **WHEN** the user sends a blank description
+- **THEN** the task has no description and all other details are unchanged
+
+#### Scenario: Editing a completed task
+- **GIVEN** the user completed a task at T1
+- **WHEN** the user changes its title
+- **THEN** the task has the new title and is still completed at T1
+
+### Requirement: TASK-LIFE-05 Set, keep and clear a deadline
+
+Users SHALL be able to set, replace and explicitly clear a deadline. Omitting the deadline, or sending null or an empty string, SHALL keep it. A time with an offset SHALL keep the same moment. A date without a time means midnight UTC. Clearing SHALL take precedence over a deadline in the same request.
+
+#### Scenario: Omitted, null and empty values
+- **GIVEN** a task has a deadline
+- **WHEN** the user updates the task without a deadline, then with a null deadline and then with an empty string
+- **THEN** the deadline is unchanged after each request
+
+#### Scenario: Explicit clearing
+- **GIVEN** an important task has a deadline, a focus date and a goal
+- **WHEN** the user explicitly clears the deadline
+- **THEN** the response and a fresh read confirm that there is no deadline
+- **AND** the importance, focus date, goal, color and status are unchanged
+
+#### Scenario: Clearing with another date in the same request
+- **WHEN** the user clears the deadline and also sends a valid or invalid date in the same request
+- **THEN** the request succeeds and the task has no deadline
+
+#### Scenario: Time zone offset and date only
+- **WHEN** the user sets the deadline to `2026-10-01T00:30:00+02:00`
+- **THEN** reading the task through MCP returns `2026-09-30T22:30:00`, which is the same moment in UTC
+- **WHEN** the user replaces it with `2026-11-02`
+- **THEN** reading the task through MCP returns `2026-11-02T00:00:00`
+
+### Requirement: TASK-LIFE-06 Reject an invalid update as a whole
+
+If an update contains a blank title or an invalid deadline that is not being cleared, the system SHALL reject the whole request and keep every stored value. A deadline made only of spaces is invalid. An empty string is not: it counts as omitted, as in TASK-LIFE-05.
+
+#### Scenario: Invalid deadline with a valid title
+- **GIVEN** a task has a deadline
+- **WHEN** the user sends a new title together with the deadline “invalid” or `2026-02-30`
+- **THEN** the response reports an invalid deadline and the title and deadline are unchanged
+
+#### Scenario: Empty deadline and a deadline made of spaces
+- **GIVEN** a task has a deadline
+- **WHEN** the user sends a new title together with the deadline `""`
+- **THEN** the request succeeds, the title is changed and the deadline is unchanged
+- **WHEN** the user sends another title together with the deadline `"   "`
+- **THEN** the response reports an invalid deadline and the title and deadline are unchanged
+
+#### Scenario: Blank title with other changes
+- **GIVEN** a task has a description and a deadline
+- **WHEN** the user sends a blank title, a new description and a request to clear the deadline
+- **THEN** the request fails and the title, description and deadline are unchanged
+
+### Requirement: TASK-LIFE-07 Focus date is separate from the deadline
+
+Users SHALL be able to set, replace and clear the date on which they plan to work on a task. The date SHALL stay the calendar date the user chose, whatever the offset or viewing time zone. Changing it SHALL NOT change the deadline.
+
+#### Scenario: Planning a day
+- **GIVEN** a task has a deadline of 30 September
+- **WHEN** the user sets the focus date to 5 October
+- **THEN** a fresh read shows 5 October as the focus date and the same deadline
+- **AND** the card shows 5 October in browsers set to UTC, Warsaw and Los Angeles time
+
+#### Scenario: Focus date with an offset
+- **WHEN** the user sets the focus date to `2026-10-05T23:30:00-07:00`
+- **THEN** the focus date is still 5 October
+
+#### Scenario: Clearing the focus date
+- **WHEN** the user clears the focus date of a task that has a deadline
+- **THEN** the task has no focus date and the deadline is unchanged
+
+#### Scenario: Invalid focus date
+- **WHEN** the user sets the focus date to “invalid”
+- **THEN** the response reports an invalid focus date and the task is unchanged
+
+### Requirement: TASK-LIFE-08 Reopen and complete again
+
+Reopening a completed ordinary task SHALL make it open and remove its completion time. Reopening an open task SHALL succeed without changing it. A later completion SHALL record a new time. Color and goal snapshots follow `TASK-COLOR-09`.
+
+#### Scenario: Reopening
+- **GIVEN** the user completed a task at T1
+- **WHEN** the user reopens it
+- **THEN** the task is open without a completion time and its other details are unchanged
+
+#### Scenario: Repeating the reopening
+- **GIVEN** the user reopened a task
+- **WHEN** the user reopens it again
+- **THEN** the request succeeds and the task, including its update time, is unchanged
+
+#### Scenario: Completing after reopening
+- **GIVEN** the user completed a task at T1 and reopened it
+- **WHEN** the user completes it at T3
+- **THEN** a fresh read shows T3 as the completion time and T1 is no longer shown
+
+### Requirement: TASK-LIFE-09 A task is private to its owner
+
+Only the owner SHALL be able to read or change a task. For any other user, the response SHALL match the response for a task that does not exist, apart from the task ID repeated from the request.
+
+#### Scenario: Reading another user's task
+- **GIVEN** user B knows the ID of user A's task
+- **WHEN** user B opens it through MCP or the Tasks HTTP API and lists all tasks
+- **THEN** the MCP response matches a missing task, HTTP returns 404 and the list does not contain it
+
+#### Scenario: Changing another user's task
+- **GIVEN** user B knows the ID of user A's completed task
+- **WHEN** user B tries to change its title, deadline, focus date and importance, and to complete and reopen it
+- **THEN** each response matches the response to the same request for a missing task, apart from the repeated task ID
+- **AND** user A reads exactly the same task as before

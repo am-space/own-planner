@@ -24,7 +24,7 @@ A blank title is rejected on every channel, but only the in-process adapter says
 
 ### 2. Leave questionable behavior out
 
-D1–D3 are absent from the requirements. TASK-LIFE-02 therefore covers active lists only. Specifying them would make a possible bug a guarantee. Specifying the opposite would describe behavior that does not ship.
+D1–D3 are absent from the requirements, and the owner chose to handle each one separately. TASK-LIFE-02 therefore covers active lists only. Specifying them would make a possible bug a guarantee. Specifying the opposite would describe behavior that does not ship.
 
 ### 3. Reference the color rules
 
@@ -39,11 +39,12 @@ Color preservation and completion snapshots stay in `task-colors`. The scenarios
 | `taskitem_update` | TASK-LIFE-04, TASK-LIFE-05, TASK-LIFE-06 |
 | `taskitem_set_important` | TASK-LIFE-04 |
 | `taskitem_set_focus_date` | TASK-LIFE-07 |
-| `taskitem_complete`, `taskitem_reopen` | TASK-LIFE-01, TASK-LIFE-08 |
+| `taskitem_complete` | TASK-LIFE-01, TASK-LIFE-08 |
+| `taskitem_reopen` | TASK-LIFE-08 |
 | `GET /api/planner/tasks/{id}` | TASK-LIFE-09 |
 | `TaskBrowser` in the Tasks page | TASK-LIFE-02 |
 
-Tokens go at the end of each description, after the usage instructions, as in [requirement traceability](../../../docs/openspec.md#requirement-traceability). TASK-LIFE-09 applies to every task tool, but only the two read operations carry its token. Tests cover the others. This keeps the text sent to the model short.
+The HTTP operation had no description, so it gets a short one to carry its token. Tokens go at the end of each description, after the usage instructions, as in [requirement traceability](../../../../docs/openspec.md#requirement-traceability). TASK-LIFE-09 applies to every task tool, but only the two read operations carry its token. Tests cover the others. This keeps the text sent to the model short.
 
 ### 5. Test at the lowest level that proves the scenario
 

@@ -22,6 +22,12 @@ chevron beside the product name, while the icon rail shows a centered expand che
 rows use `Context · List` as consistent secondary metadata; recurring task rows also include their
 rule summary. Right-side adornments show state. Goal rows use `Horizon · Target` because goals have no context or list relationship.
 
+### Task card
+
+The Tasks page shows ordinary tasks but cannot create, edit, complete or reopen them. The
+[task lifecycle specification](../openspec/specs/task-lifecycle/spec.md) describes those actions and
+what the row and card show afterwards.
+
 ### Task colors
 
 Each task row and the open task card show the saved classification as a button with its own icon and

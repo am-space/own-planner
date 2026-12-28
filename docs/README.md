@@ -31,7 +31,9 @@ describe.
 
 The [OpenSpec pilot](openspec.md) delivered task colors, V1.1. Its current behavior is in the
 [task colors specification](../openspec/specs/task-colors/spec.md); the original plan is
-[archived](../openspec/changes/archive/2026-12-26-add-task-colors/proposal.md). Pilot changes use
+[archived](../openspec/changes/archive/2026-12-26-add-task-colors/proposal.md). The
+[task lifecycle specification](../openspec/specs/task-lifecycle/spec.md) describes creating, editing,
+completing and reopening an ordinary task. Pilot changes use
 [`openspec/changes/`](../openspec/changes/) and publish current behavior in
 [`openspec/specs/`](../openspec/specs/). The plan lifecycle below covers other work.
 

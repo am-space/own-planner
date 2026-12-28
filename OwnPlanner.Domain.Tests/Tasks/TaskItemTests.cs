@@ -5,7 +5,7 @@ namespace OwnPlanner.Domain.Tests.Tasks;
 
 public class TaskItemTests
 {
-	[Fact]
+	[Fact] // TASK-LIFE-02
 	public void Ctor_Valid_SetsProperties()
 	{
 		var listId = Guid.NewGuid();
@@ -53,7 +53,7 @@ public class TaskItemTests
 		act.Should().Throw<InvalidOperationException>().WithMessage("*restored*");
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-03
 	public void Ctor_EmptyTitle_Throws()
 	{
 		var listId = Guid.NewGuid();
@@ -61,7 +61,7 @@ public class TaskItemTests
 		act.Should().Throw<ArgumentException>();
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-01, TASK-LIFE-08
 	public void Complete_Then_Reopen_Idempotent()
 	{
 		var listId = Guid.NewGuid();
@@ -103,7 +103,7 @@ public class TaskItemTests
 		t.UpdatedAt.Should().BeOnOrAfter(before);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-06
 	public void SetTitle_EmptyTitle_Throws()
 	{
 		var listId = Guid.NewGuid();
@@ -127,7 +127,7 @@ public class TaskItemTests
 		t.UpdatedAt.Should().BeOnOrAfter(before);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-04
 	public void SetDescription_EmptyString_SetsToNull()
 	{
 		var listId = Guid.NewGuid();

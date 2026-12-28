@@ -28,7 +28,7 @@ public class TaskItemTools
 		_calendar = calendar;
 	}
 
-	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information.")]
+	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03]")]
 	public async Task<object> CreateTask(string title, Guid taskListId, string? description = null, string? dueAt = null, Guid? goalId = null, string? classification = null)
 	{
 		var selected = TaskClassification.Undecided;
@@ -49,7 +49,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_get", Idempotent = true, ReadOnly = true), Description("Get a task by id. IsRecurring identifies a stored series; recurring_task_get returns its schedule. classification is the current user choice. For a completed ordinary task classificationAtCompletion and goalIdAtCompletion are the values recorded then: an absent classificationAtCompletion means no snapshot exists (never substitute current values), while a present one without goalIdAtCompletion means there was no goal.")]
+	[McpServerTool(Name = "taskitem_get", Idempotent = true, ReadOnly = true), Description("Get a task by id. IsRecurring identifies a stored series; recurring_task_get returns its schedule. classification is the current user choice. For a completed ordinary task classificationAtCompletion and goalIdAtCompletion are the values recorded then: an absent classificationAtCompletion means no snapshot exists (never substitute current values), while a present one without goalIdAtCompletion means there was no goal. [TASK-LIFE-09]")]
 	public async Task<object> GetTask(Guid id)
 	{
 		var dto = await _service.GetAsync(id);
@@ -68,7 +68,7 @@ public class TaskItemTools
 		return ToEnvelope(page);
 	}
 
-	[McpServerTool(Name = "taskitem_update"), Description("Update a task. Provide id and the fields to update (title, description, dueAt, or goalId). dueAt is for real deadlines only. Set clearDueAt=true to remove the deadline without changing the focus date; clearing takes precedence over dueAt, even an invalid date. Omitted/null dueAt leaves the deadline unchanged. Set clearGoalId=true to remove the goal association.")]
+	[McpServerTool(Name = "taskitem_update"), Description("Update a task. Provide id and the fields to update (title, description, dueAt, or goalId). dueAt is for real deadlines only. Set clearDueAt=true to remove the deadline without changing the focus date; clearing takes precedence over dueAt, even an invalid date. Omitted/null dueAt leaves the deadline unchanged. Set clearGoalId=true to remove the goal association. [TASK-LIFE-04] [TASK-LIFE-05] [TASK-LIFE-06]")]
 	public async Task<object> UpdateTask(Guid id, string? title = null, string? description = null, string? dueAt = null, Guid? goalId = null, bool clearGoalId = false, bool clearDueAt = false)
 	{
 		try
@@ -112,7 +112,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_complete"), Description("Complete an ordinary task by id. For recurring parents this ENDS THE WHOLE SERIES, never one occurrence; use task_occurrence_complete with taskId and occurrenceDate for performed work.")]
+	[McpServerTool(Name = "taskitem_complete"), Description("Complete an ordinary task by id. For recurring parents this ENDS THE WHOLE SERIES, never one occurrence; use task_occurrence_complete with taskId and occurrenceDate for performed work. [TASK-LIFE-01] [TASK-LIFE-08]")]
 	public async Task<object> CompleteTask(Guid id, CancellationToken cancellationToken = default)
 	{
 		try
@@ -126,7 +126,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_reopen"), Description("Reopen a completed ordinary task by id. Recurring parents cannot be reopened: use recurring_task_successor_preview/apply kind Resume with an explicit start date.")]
+	[McpServerTool(Name = "taskitem_reopen"), Description("Reopen a completed ordinary task by id. Recurring parents cannot be reopened: use recurring_task_successor_preview/apply kind Resume with an explicit start date. [TASK-LIFE-08]")]
 	public async Task<object> ReopenTask(Guid id)
 	{
 		try
@@ -182,7 +182,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_set_important"), Description("Set or unset the important flag for a task.")]
+	[McpServerTool(Name = "taskitem_set_important"), Description("Set or unset the important flag for a task. [TASK-LIFE-04]")]
 	public async Task<object> SetTaskImportant(Guid id, bool isImportant)
 	{
 		try
@@ -239,7 +239,7 @@ public class TaskItemTools
 		};
 	}
 
-	[McpServerTool(Name = "taskitem_set_focus_date"), Description("Set or clear the focus date (My Day / planned work date) for a task. Use this for ordinary weekly planning to decide when to work on a task. For series this only edits parent focus metadata; it cannot move or reschedule an occurrence. This is separate from dueAt, which is for real deadlines. Provide id and focusDate. If focusDate is empty, clears the focus date.")]
+	[McpServerTool(Name = "taskitem_set_focus_date"), Description("Set or clear the focus date (My Day / planned work date) for a task. Use this for ordinary weekly planning to decide when to work on a task. For series this only edits parent focus metadata; it cannot move or reschedule an occurrence. This is separate from dueAt, which is for real deadlines. Provide id and focusDate. If focusDate is empty, clears the focus date. [TASK-LIFE-07]")]
 	public async Task<object> SetTaskFocusDate(Guid id, string? focusDate = null)
 	{
 		if (string.IsNullOrWhiteSpace(focusDate))

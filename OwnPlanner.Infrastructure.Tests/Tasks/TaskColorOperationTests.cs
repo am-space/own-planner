@@ -102,7 +102,7 @@ public sealed class TaskColorOperationTests : IAsyncLifetime
 		restored.ClassificationAtCompletion.Should().Be(TaskClassification.Green);
 	}
 
-	[Fact] // TASK-COLOR-09
+	[Fact] // TASK-COLOR-09, TASK-LIFE-01, TASK-LIFE-08
 	public async Task CompletionSnapshotSurvivesLaterEditsAndReopeningClearsIt()
 	{
 		var list = await SeedList(); var goal = Guid.NewGuid();

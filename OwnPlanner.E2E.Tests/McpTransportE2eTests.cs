@@ -44,7 +44,7 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 			new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull })!;
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-09
 	public async Task Http_DiscoveryAndCalls_PreserveContractsAndBearerTenantIsolation()
 	{
 		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -93,7 +93,7 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 		await AssertUnauthorizedAsync(userA, tokenA, ct);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-09
 	public async Task Stdio_DiscoveryAndCalls_PersistAcrossProcessRestartAndIsolateUserFiles()
 	{
 		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -191,6 +191,7 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 
 	private static async Task<JsonElement> ExerciseTaskContractAsync(McpClient client, CancellationToken ct)
 	{
+		// TASK-LIFE-02, TASK-LIFE-05, TASK-LIFE-07: saved text and dates agree on every transport.
 		const string title = "Transport task — 日本語";
 		var created = await CallAsync(client, "taskitem_create", new() { ["title"] = title, ["taskListId"] = WellKnownIds.InboxTaskList, ["dueAt"] = "2026-10-01" }, ct);
 		var id = created.GetProperty("id").GetGuid();
@@ -201,6 +202,8 @@ public sealed partial class McpTransportE2eTests(E2eWebApplicationFactory applic
 			["id"] = id, ["dueAt"] = "2026-10-01T00:30:00+02:00"
 		}, ct);
 		deadline.GetProperty("dueAt").GetDateTime().Should().Be(new DateTime(2026, 9, 30, 22, 30, 0, DateTimeKind.Utc));
+		var saved = await CallAsync(client, "taskitem_get", new() { ["id"] = id }, ct);
+		saved.GetProperty("dueAt").GetString().Should().Be("2026-09-30T22:30:00");
 		var focus = await CallAsync(client, "taskitem_set_focus_date", new()
 		{
 			["id"] = id, ["focusDate"] = "2026-10-01T23:30:00-07:00"
