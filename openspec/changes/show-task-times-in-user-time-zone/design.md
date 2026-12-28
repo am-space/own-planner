@@ -1,0 +1,62 @@
+# Design
+
+## Context
+
+`TaskItem.DueAt` holds a UTC value. The tool handler turns both `2026-10-05` and `2026-10-05T00:00:00Z` into the same value, so the difference is lost there. SQLite does not keep the UTC marker, so the planner API returns times such as `2026-09-30T22:30:00`, which the browser reads as local. `formatDate` in `PlannerPage.tsx` formats deadlines, focus dates, goal target dates and audit times in the same way.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One place decides whether a deadline is date-only, and one place in the frontend formats each kind of value.
+
+**Non-Goals:**
+
+- Changing stored deadline values, report boundaries or overdue rules.
+
+## Decisions
+
+### 1. Store a flag next to the deadline
+
+`TaskItem` gains `DueAtIsDateOnly`, a required boolean that is false by default. Only `SetDueAt` changes it, together with the value, so clearing the deadline also clears the flag. Showing every midnight UTC as date-only without a flag would need no migration, but new deadlines at midnight UTC would always be wrong.
+
+### 2. Detect a date-only deadline in the tool handler
+
+The handler is the only place that sees the original text. `TryReadDeadline`, already shared by creation and update, also reports whether the text holds only a date. It uses the framework's date-only parser with the same culture as today, so the accepted formats do not change. `T00:00` without an offset counts as a time, because the user or client wrote one.
+
+The application service receives the flag as an optional argument that defaults to “with a time”. The weekly review's deadline action requires an offset, so it always sets a time and needs no change.
+
+### 3. Mark existing deadlines in the migration
+
+The migration is generated with the EF Core command. One SQL statement is added to it, as in `AddTaskTrash`, to mark deadlines whose stored time is exactly midnight, including tasks in Trash and completed tasks. `UpdatedAt` is not touched. The migration test runs against a file database at the previous version.
+
+### 4. Add `dueAtIsDateOnly` to results
+
+`TaskItemDto` and `PlannerTaskDetailDto` gain the field, so MCP clients and the assistant can also tell the two kinds apart. Compact lists, reports and Trash stay as they are. The planner API keeps returning times without a UTC marker: adding one would change existing values for other clients.
+
+### 5. Format three kinds of values separately
+
+| Value | Display |
+|---|---|
+| Focus date, goal target date, date-only deadline | Calendar date, no conversion |
+| Deadline with a time | Date and time in the user's time zone |
+| Created, Updated | Date and time in the user's time zone |
+
+The frontend treats a time without a marker as UTC. `PlannerPage` reads the zone once through the existing weekly review settings request, which does not change the settings. The card does not show times until that request has finished, so they do not jump. If it fails, or the browser does not know the zone, the browser's zone is used.
+
+`docs/user-calendar.md` says that no zone is taken from the browser. That stays true for reports and gets an exception for the cards.
+
+### 6. Record the decision
+
+A new ADR records the flag, the rule for existing data and the choice of time zone.
+
+## Risks / Trade-offs
+
+- [An old deadline was set to midnight UTC on purpose] → The card shows it as a date. The value is unchanged, and setting the deadline again corrects it. The owner accepted this.
+- [The assistant sends midnight when the user named only a day] → The tool descriptions ask for a plain date. No live model is tested here.
+- [The card and the assistant's reports disagree west of UTC on a date-only deadline] → Reports already had this problem. The PR names it, and it needs its own issue.
+- [An older server writes to an upgraded database] → A new deadline would keep the old flag. As for earlier migrations, do not run two versions against the same data.
+
+## Migration Plan
+
+Normal startup applies the migration to each user's database. To roll back, stop writes and restore the backups with the previous version. Reverting the schema drops only the flag.
