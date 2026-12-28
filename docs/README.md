@@ -119,6 +119,7 @@ ADRs describe decisions as actually shipped. Start new records from [`adr/templa
 
 - [`ADR-0043`](adr/0043-recurring-series-planner-readiness.md) — series Planner details, outstanding predecessor work and final integration evidence
 - [`ADR-0044`](adr/0044-task-colors-and-completion-snapshots.md) — current task color, completion snapshots and field-level task writes
+- [`ADR-0045`](adr/0045-date-only-deadlines-and-card-time-zone.md) — date-only deadlines and the time zone of Planner cards
 
 ## Historical plans
 

@@ -156,7 +156,30 @@ public class TaskItemTests
 		t.UpdatedAt.Should().BeOnOrAfter(before);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-12
+	public void SetDueAt_KeepsTheKindTogetherWithTheValue()
+	{
+		var day = new DateTime(2026, 10, 5);
+		var t = new TaskItem("T", Guid.NewGuid(), dueAt: day);
+		t.DueAtIsDateOnly.Should().BeFalse();
+
+		t.SetDueAt(day, isDateOnly: true);
+		t.DueAtIsDateOnly.Should().BeTrue();
+		t.SetDueAt(day);
+		t.DueAtIsDateOnly.Should().BeFalse();
+
+		t.SetDueAt(day, isDateOnly: true);
+		var invalid = () => t.SetDueAt(day.AddHours(8), isDateOnly: true);
+		invalid.Should().Throw<ArgumentException>();
+		t.DueAt.Should().Be(day);
+		t.DueAtIsDateOnly.Should().BeTrue();
+
+		t.SetDueAt(null, isDateOnly: true);
+		t.DueAt.Should().BeNull();
+		t.DueAtIsDateOnly.Should().BeFalse();
+	}
+
+	[Fact] // TASK-LIFE-05
 	public void SetDueAt_Null_ClearsDueDate()
 	{
 		var listId = Guid.NewGuid();

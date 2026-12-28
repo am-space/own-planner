@@ -24,6 +24,14 @@ public static class WeeklyReviewCalendar
 	public static DateOnly WeekStart(DateOnly date, int weekStart) => CalendarRules.WeekStart(date, weekStart);
 
 	/// <summary>Advances nonexistent wall times to the first valid minute; ambiguous times select the earlier instant.</summary>
+	/// <summary>Returns the IANA name of a saved timezone, or null when it is absent or has none.</summary>
+	public static string? ToIanaId(string? timeZoneId)
+	{
+		if (string.IsNullOrWhiteSpace(timeZoneId) || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone)) return null;
+		if (zone.HasIanaId) return zone.Id;
+		return TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var ianaId) ? ianaId : null;
+	}
+
 	public static DateTime ToUtc(DateOnly date, TimeOnly time, TimeZoneInfo zone) => CalendarRules.ToUtc(date, time, zone);
 
 	public static WeeklyReviewState Create(WeeklyReviewPreferences preferences, DateTime nowUtc, bool scheduled)

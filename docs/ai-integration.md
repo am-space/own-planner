@@ -93,6 +93,11 @@ See [ADR-0023](adr/0023-explicit-task-deadline-clearing.md) and `TASK-LIFE-05` a
 creates nothing. Omitted, null and empty-string values create a task without a deadline. See
 `TASK-LIFE-10` in the same specification.
 
+Full task results include `dueAtIsDateOnly`. It is true when the deadline was given as a plain date
+such as `2026-10-05`, without a clock time or an offset. The tool descriptions ask for a plain date
+when the user gave no time. `dueAt` still returns midnight UTC for it. Compact lists and reports do
+not include the field. See `TASK-LIFE-12` and [the calendar guide](user-calendar.md#dates-on-planner-cards).
+
 ## Creating tasks in archived lists
 
 `taskitem_create` rejects an archived list with `TaskList <id> is archived` and creates nothing. This

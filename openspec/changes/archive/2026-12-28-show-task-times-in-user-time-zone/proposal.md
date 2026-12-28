@@ -10,11 +10,11 @@
 ## What Changes
 
 - A deadline with a time is shown with its date and time in the user's time zone. Explicit times without an offset, including midnight, keep their existing UTC meaning.
-- Cards honor both IANA and Windows time zone IDs saved in weekly review settings. Mapping a Windows ID for display leaves the saved preference unchanged.
+- Cards honor both IANA and Windows time zone IDs saved in weekly review settings. The settings response gains the read-only field `ianaTimeZoneId`, and the saved preference stays unchanged.
 - A deadline given as a date only is shown as that date in every time zone.
 - “Created” and “Updated” show their respective local times on task, goal and note cards, which share the same code. After a title edit, “Created” still shows the original time and “Updated” shows the edit time.
 - Full task results in MCP and the task detail in the HTTP API gain the field `dueAtIsDateOnly`. `dueAt` keeps its value and format.
-- The `taskitem_create` and `taskitem_update` descriptions ask for a plain date when the user gave no time.
+- The `taskitem_create` and `taskitem_update` descriptions ask for a plain date when the user gave no time, and `taskitem_get` explains the new field.
 - A database migration adds one column and marks existing deadlines at midnight UTC as date-only.
 
 ### Outside this change
@@ -38,5 +38,5 @@ None.
 ## Impact
 
 - Domain, Application, Infrastructure (one `AppDbContext` migration), MCP tools, the planner read API and `PlannerPage.tsx`.
-- HTTP and MCP changes only add a field. No argument changes.
+- HTTP and MCP changes only add fields: `dueAtIsDateOnly` on tasks and `ianaTimeZoneId` on the weekly review settings. No argument changes.
 - Existing deadlines that were set to exactly midnight UTC on purpose lose their time on the card. Their stored value does not change.

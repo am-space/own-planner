@@ -144,6 +144,7 @@ public sealed class PlannerReadStore(IPlannerDbContextFactory dbContextFactory, 
 				task.GoalId,
 				goal == null ? null : goal.Title)
 			{
+				DueAtIsDateOnly = task.DueAtIsDateOnly,
 				Classification = task.Classification,
 				ClassificationAtCompletion = task.ClassificationAtCompletion,
 				GoalIdAtCompletion = task.GoalIdAtCompletion

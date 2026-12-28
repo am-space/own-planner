@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ModelContextProtocol.Server;
 using OwnPlanner.Application.Common;
 using OwnPlanner.Application.Calendar;
@@ -9,7 +10,7 @@ using OwnPlanner.Domain.Tasks;
 namespace OwnPlanner.Mcp.Tools;
 
 [McpServerToolType]
-public class TaskItemTools
+public partial class TaskItemTools
 {
 	/// <summary>
 	/// Maximum number of original <see cref="TaskItemDto.Description"/> characters kept by list tools
@@ -28,7 +29,7 @@ public class TaskItemTools
 		_calendar = calendar;
 	}
 
-	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required and must identify a list that is not archived. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03] [TASK-LIFE-10] [TASK-LIFE-11]")]
+	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required and must identify a list that is not archived. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Use a plain date such as 2026-10-05 when the user gave no time; dueAtIsDateOnly in the result confirms it. Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03] [TASK-LIFE-10] [TASK-LIFE-11] [TASK-LIFE-12]")]
 	public async Task<object> CreateTask(string title, Guid taskListId, string? description = null, string? dueAt = null, Guid? goalId = null, string? classification = null)
 	{
 		var selected = TaskClassification.Undecided;
@@ -36,10 +37,10 @@ public class TaskItemTools
 			return new { error = TaskClassificationNames.Expected };
 		try
 		{
-			if (!TryReadDeadline(dueAt, out var dueDate))
+			if (!TryReadDeadline(dueAt, out var dueDate, out var isDateOnly))
 				return new { error = InvalidDeadline };
 
-			var dto = await _service.CreateAsync(title, taskListId, description, dueDate, goalId: goalId, classification: selected);
+			var dto = await _service.CreateAsync(title, taskListId, description, dueDate, goalId: goalId, classification: selected, dueAtIsDateOnly: isDateOnly);
 			return dto;
 		}
 		catch (KeyNotFoundException ex)
@@ -48,7 +49,7 @@ public class TaskItemTools
 		}
 	}
 
-	[McpServerTool(Name = "taskitem_get", Idempotent = true, ReadOnly = true), Description("Get a task by id. IsRecurring identifies a stored series; recurring_task_get returns its schedule. classification is the current user choice. For a completed ordinary task classificationAtCompletion and goalIdAtCompletion are the values recorded then: an absent classificationAtCompletion means no snapshot exists (never substitute current values), while a present one without goalIdAtCompletion means there was no goal. [TASK-LIFE-09]")]
+	[McpServerTool(Name = "taskitem_get", Idempotent = true, ReadOnly = true), Description("Get a task by id. IsRecurring identifies a stored series; recurring_task_get returns its schedule. classification is the current user choice. For a completed ordinary task classificationAtCompletion and goalIdAtCompletion are the values recorded then: an absent classificationAtCompletion means no snapshot exists (never substitute current values), while a present one without goalIdAtCompletion means there was no goal. dueAtIsDateOnly means that the deadline is a calendar date without a time. [TASK-LIFE-09] [TASK-LIFE-12]")]
 	public async Task<object> GetTask(Guid id)
 	{
 		var dto = await _service.GetAsync(id);
@@ -67,16 +68,17 @@ public class TaskItemTools
 		return ToEnvelope(page);
 	}
 
-	[McpServerTool(Name = "taskitem_update"), Description("Update a task. Provide id and the fields to update (title, description, dueAt, or goalId). dueAt is for real deadlines only. Set clearDueAt=true to remove the deadline without changing the focus date; clearing takes precedence over dueAt, even an invalid date. Omitted/null dueAt leaves the deadline unchanged. Set clearGoalId=true to remove the goal association. [TASK-LIFE-04] [TASK-LIFE-05] [TASK-LIFE-06]")]
+	[McpServerTool(Name = "taskitem_update"), Description("Update a task. Provide id and the fields to update (title, description, dueAt, or goalId). dueAt is for real deadlines only. Use a plain date such as 2026-10-05 when the user gave no time; dueAtIsDateOnly in the result confirms it. Set clearDueAt=true to remove the deadline without changing the focus date; clearing takes precedence over dueAt, even an invalid date. Omitted/null dueAt leaves the deadline unchanged. Set clearGoalId=true to remove the goal association. [TASK-LIFE-04] [TASK-LIFE-05] [TASK-LIFE-06] [TASK-LIFE-12]")]
 	public async Task<object> UpdateTask(Guid id, string? title = null, string? description = null, string? dueAt = null, Guid? goalId = null, bool clearGoalId = false, bool clearDueAt = false)
 	{
 		try
 		{
 			DateTime? dueDate = null;
-			if (!clearDueAt && !TryReadDeadline(dueAt, out dueDate))
+			var isDateOnly = false;
+			if (!clearDueAt && !TryReadDeadline(dueAt, out dueDate, out isDateOnly))
 				return new { error = InvalidDeadline };
 
-			var dto = await _service.UpdateAsync(id, title, description, dueDate, goalId: goalId, clearGoalId: clearGoalId, clearDueAt: clearDueAt);
+			var dto = await _service.UpdateAsync(id, title, description, dueDate, goalId: goalId, clearGoalId: clearGoalId, clearDueAt: clearDueAt, dueAtIsDateOnly: isDateOnly);
 			return dto;
 		}
 		catch (KeyNotFoundException ex)
@@ -264,14 +266,22 @@ public class TaskItemTools
 	private const string InvalidDeadline = "Invalid date format for dueAt";
 
 	/// <summary>Reads an optional deadline. Null and an empty string mean that none was given; any other unreadable text is invalid.</summary>
-	private static bool TryReadDeadline(string? value, out DateTime? date)
+	/// <remarks>isDateOnly is true only when the text holds a date without a clock time or an offset.</remarks>
+	private static bool TryReadDeadline(string? value, out DateTime? date, out bool isDateOnly)
 	{
 		date = null;
+		isDateOnly = false;
 		if (string.IsNullOrEmpty(value)) return true;
 		if (!TryParseDeadline(value, out var parsed)) return false;
 		date = parsed;
+		// DateOnly also accepts an ISO date with a "T" clock time, so rule that form out first.
+		isDateOnly = !IsoDateWithTime().IsMatch(value) && parsed.TimeOfDay == TimeSpan.Zero
+			&& DateOnly.TryParse(value, CultureInfo.CurrentCulture, DateTimeStyles.None, out _);
 		return true;
 	}
+
+	[GeneratedRegex(@"^\s*\d+-\d+-\d+[Tt]\d", RegexOptions.CultureInvariant)]
+	private static partial Regex IsoDateWithTime();
 
 	private static bool TryParseDeadline(string value, out DateTime date) =>
 		// Preserve explicit instants; legacy date-only/offset-free values already represent UTC fields.

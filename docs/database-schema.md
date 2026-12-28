@@ -92,6 +92,17 @@ backups together with the previous version. Reverting the schema drops all class
 snapshots; restoring a backup loses everything written after it, so agree on how to recover those
 writes before resuming service.
 
+## Date-only deadlines
+
+`AddDateOnlyDeadlines` changes only AppDbContext. It adds `TaskItems.DueAtIsDateOnly`, a required
+boolean that is false by default. True means that the user gave the deadline as a calendar date, and
+`DueAt` holds midnight UTC of that date. The domain changes both values together.
+
+Earlier rows do not record what the user entered. The migration marks every deadline at exactly
+midnight UTC as date-only, including completed and trashed tasks. No other value changes, and
+`UpdatedAt` stays the same. The upgrade and rollback steps above also apply here; reverting the schema
+drops only this flag.
+
 ## Weekly review data
 
 Per-user `WeeklyReviewPreferences` stores the explicit timezone, week start, local reminder time,

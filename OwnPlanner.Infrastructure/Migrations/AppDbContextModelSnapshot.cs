@@ -209,6 +209,9 @@ namespace OwnPlanner.Infrastructure.Migrations
                     b.Property<DateTime?>("DueAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("DueAtIsDateOnly")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("FocusAt")
                         .HasColumnType("TEXT");
 

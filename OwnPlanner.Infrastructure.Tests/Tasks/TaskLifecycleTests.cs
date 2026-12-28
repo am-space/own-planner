@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using OwnPlanner.Application.Tasks;
 using OwnPlanner.Domain.Tasks;
 using OwnPlanner.Infrastructure.Persistence;
@@ -137,6 +139,80 @@ public sealed class TaskLifecycleTests : IAsyncLifetime
 		await lists.UnarchiveAsync(before.TaskListId, Ct);
 		var created = await create();
 		(await Service.ListByTaskListAsync(before.TaskListId, ct: Ct)).Select(x => x.Id).Should().BeEquivalentTo([before.Id, created.Id]);
+	}
+
+	[Fact] // TASK-LIFE-05, TASK-LIFE-12
+	public async Task DeadlineKind_ChangesOnlyWithTheDeadline()
+	{
+		var before = await CreateFullTaskAsync();
+		var id = before.Id;
+		before.DueAtIsDateOnly.Should().BeFalse();
+		var day = new DateTime(2026, 10, 5, 0, 0, 0, DateTimeKind.Utc);
+
+		await Service.UpdateAsync(id, dueAt: day, ct: Ct, dueAtIsDateOnly: true);
+		before = await ExpectOnlyAsync(before with { DueAt = day, DueAtIsDateOnly = true });
+		await Service.UpdateAsync(id, title: "New title", ct: Ct);
+		before = await ExpectOnlyAsync(before with { Title = "New title" });
+		await Service.UpdateAsync(id, dueAt: day, ct: Ct);
+		before = await ExpectOnlyAsync(before with { DueAtIsDateOnly = false });
+		await Service.UpdateAsync(id, dueAt: day.AddDays(1), ct: Ct, dueAtIsDateOnly: true);
+		before = await ExpectOnlyAsync(before with { DueAt = day.AddDays(1), DueAtIsDateOnly = true });
+		await Service.UpdateAsync(id, ct: Ct, clearDueAt: true);
+		await ExpectOnlyAsync(before with { DueAt = null, DueAtIsDateOnly = false });
+
+		var created = await Service.CreateAsync("Date only", before.TaskListId, dueAt: day, ct: Ct, dueAtIsDateOnly: true);
+		created.DueAtIsDateOnly.Should().BeTrue();
+		(await ReadAsync(created.Id)).Should().Be(created);
+	}
+
+	[Fact] // TASK-LIFE-12
+	public async Task Upgrade_MarksOnlyMidnightDeadlinesAsDateOnly_AndKeepsEverythingElse()
+	{
+		var factory = new Factory(Path.Combine(_directory, "upgrade.db"));
+		var midnight = new DateTime(2026, 10, 5, 0, 0, 0, DateTimeKind.Utc);
+		var saved = new DateTime(2026, 9, 1, 8, 15, 30, DateTimeKind.Utc).AddTicks(1234567);
+		var list = Guid.NewGuid();
+		(Guid Id, DateTime? DueAt, bool Completed, bool Trashed, bool DateOnly)[] rows =
+		[
+			(Guid.NewGuid(), midnight, false, false, true),
+			(Guid.NewGuid(), midnight, true, false, true),
+			(Guid.NewGuid(), midnight, false, true, true),
+			(Guid.NewGuid(), new(2026, 9, 30, 22, 30, 0, DateTimeKind.Utc), false, false, false),
+			(Guid.NewGuid(), midnight.AddSeconds(1), false, false, false),
+			(Guid.NewGuid(), midnight.AddTicks(1), false, false, false),
+			(Guid.NewGuid(), null, false, false, false),
+		];
+		await using (var db = await factory.CreateAsync(Ct))
+		{
+			await db.GetService<IMigrator>().MigrateAsync("20261225183957_AddTaskColors", Ct);
+			await db.Database.ExecuteSqlInterpolatedAsync($"""
+				INSERT INTO TaskLists (Id, Title, IsArchived, IsSystem, CreatedAt, UpdatedAt)
+				VALUES ({list}, {"List"}, {false}, {false}, {saved}, {saved})
+				""", Ct);
+			foreach (var row in rows)
+				await db.Database.ExecuteSqlInterpolatedAsync($"""
+					INSERT INTO TaskItems (Id, Title, IsCompleted, IsImportant, CreatedAt, UpdatedAt, DueAt, CompletedAt, TrashedAt,
+					 TaskListId, ActiveTaskListId, FocusAt, Classification, RecurrenceRevision)
+					VALUES ({row.Id}, {"Original"}, {row.Completed}, {true}, {saved}, {saved}, {row.DueAt},
+					 {(row.Completed ? saved : (DateTime?)null)}, {(row.Trashed ? saved : (DateTime?)null)},
+					 {list}, {(row.Trashed ? (Guid?)null : list)}, {midnight}, {1}, {0})
+					""", Ct);
+			await db.Database.MigrateAsync(Ct);
+		}
+
+		await using var upgraded = await factory.CreateAsync(Ct);
+		var tasks = await upgraded.TaskItems.AsNoTracking().ToListAsync(Ct);
+		tasks.Should().HaveCount(rows.Length).And.OnlyContain(t => t.Title == "Original" && t.IsImportant && t.CreatedAt == saved
+			&& t.UpdatedAt == saved && t.FocusAt == midnight && t.TaskListId == list && t.Classification == TaskClassification.Green);
+		foreach (var row in rows)
+		{
+			var task = tasks.Single(t => t.Id == row.Id);
+			task.DueAt.Should().Be(row.DueAt);
+			task.DueAtIsDateOnly.Should().Be(row.DateOnly, "the deadline was {0:O}", row.DueAt);
+			task.IsCompleted.Should().Be(row.Completed);
+			task.CompletedAt.Should().Be(row.Completed ? saved : null);
+			task.TrashedAt.Should().Be(row.Trashed ? saved : null);
+		}
 	}
 
 	private async Task<TaskItemDto> CreateFullTaskAsync()

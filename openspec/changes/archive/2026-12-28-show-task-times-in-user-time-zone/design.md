@@ -46,9 +46,9 @@ The migration is generated with the EF Core command. One SQL statement is added 
 
 The frontend treats a time without a marker as UTC. `PlannerPage` reads the zone once through the existing weekly review settings request. The card waits for the request to finish before displaying times, so they do not jump.
 
-Use the saved ID directly if `Intl.DateTimeFormat` accepts it. Otherwise look up the Windows ID case-insensitively in a bundled table of the world defaults (territory `001`) from [Unicode CLDR windowsZones.xml](https://github.com/unicode-org/cldr/blob/main/common/supplemental/windowsZones.xml). Record the CLDR version with the table. For example, `Central European Standard Time` maps to `Europe/Warsaw`. Format with the mapped zone so daylight saving rules apply at each instant. This lookup runs locally and leaves the stored ID and settings API unchanged.
+Browsers accept only IANA names, while the settings also accept Windows names such as `Central European Standard Time`. The settings response gains the read-only field `ianaTimeZoneId`, which .NET converts from the saved ID with its built-in mapping: `Central European Standard Time` becomes `Europe/Warsaw`. It is computed when read and never stored, and `timeZoneId` stays as saved. It is null when no zone is selected or no IANA name is known. The owner chose this over a copy of the Unicode mapping table in the frontend, which would need its own updates.
 
-Use the browser's zone only when the request fails, no zone is selected, or neither the original nor a mapped ID works. Share this resolution across task, goal and note cards.
+Use the browser's zone only when the request fails, no zone is selected, or the browser rejects the converted name. Share this resolution across task, goal and note cards.
 
 `docs/user-calendar.md` says that no zone is taken from the browser. That stays true for reports and gets an exception for the cards.
 

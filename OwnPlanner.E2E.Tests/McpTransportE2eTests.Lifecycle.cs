@@ -14,7 +14,7 @@ public sealed partial class McpTransportE2eTests
 	/// <summary>Calls a tool as one user and returns the raw answer, including an error the channel reports itself.</summary>
 	private delegate Task<(bool Failed, string Text)> ToolCall(string tool, Dictionary<string, object?> args);
 
-	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11, TASK-LIFE-12
 	[Fact]
 	public async Task Http_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -29,7 +29,7 @@ public sealed partial class McpTransportE2eTests
 		await AssertCreationAndIsolationAsync(Through(owner, timeout.Token), Through(stranger, timeout.Token));
 	}
 
-	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11, TASK-LIFE-12
 	[Fact]
 	public async Task Stdio_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -49,7 +49,7 @@ public sealed partial class McpTransportE2eTests
 		}
 	}
 
-	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11, TASK-LIFE-12
 	[Fact]
 	public async Task InProcess_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -88,6 +88,7 @@ public sealed partial class McpTransportE2eTests
 		(await CountAsync(owner)).Should().Be(1);
 
 		await AssertCreationDeadlinesAsync(owner, listId);
+		await AssertDeadlineKindsAsync(owner, listId);
 		var archivedListId = await AssertArchivedListAsync(owner, contextId, listId);
 		var ownerCount = await CountAsync(owner);
 		await AssertSameAsMissingAsync("taskitem_create", "taskListId", archivedListId, new() { ["title"] = "Intruder" });
@@ -147,6 +148,38 @@ public sealed partial class McpTransportE2eTests
 			(await CountAsync(call)).Should().Be(++expected);
 			using var task = JsonDocument.Parse((await call("taskitem_get", new() { ["id"] = id })).Text);
 			task.RootElement.GetProperty("dueAt").GetString().Should().Be(saved);
+		}
+	}
+
+	private static async Task AssertDeadlineKindsAsync(ToolCall call, Guid listId)
+	{
+		foreach (var (input, dateOnly) in new[] { ("2026-10-05", true), ("2026-10-05T00:00:00Z", false), ("2026-10-05T00:00", false) })
+		{
+			var created = await CreatedIdAsync(call, "taskitem_create", new() { ["title"] = "Kind", ["taskListId"] = listId, ["dueAt"] = input });
+			await AssertDeadlineAsync(created, "2026-10-05T00:00:00", dateOnly);
+		}
+
+		var id = await CreatedIdAsync(call, "taskitem_create", new() { ["title"] = "Kind", ["taskListId"] = listId, ["dueAt"] = "2026-10-05" });
+		foreach (var (change, saved, dateOnly) in new (Dictionary<string, object?> Change, string? Saved, bool DateOnly)[]
+		{
+			(new() { ["title"] = "Renamed" }, "2026-10-05T00:00:00", true),
+			(new() { ["dueAt"] = "2026-10-05T00:00:00Z" }, "2026-10-05T00:00:00", false),
+			(new() { ["dueAt"] = "2026-10-06" }, "2026-10-06T00:00:00", true),
+			(new() { ["dueAt"] = "2026-10-05T08:30:00" }, "2026-10-05T08:30:00", false),
+			(new() { ["dueAt"] = "2026-10-06" }, "2026-10-06T00:00:00", true),
+			(new() { ["clearDueAt"] = true }, null, false),
+		})
+		{
+			var (failed, text) = await call("taskitem_update", new(change) { ["id"] = id });
+			failed.Should().BeFalse(text);
+			await AssertDeadlineAsync(id, saved, dateOnly);
+		}
+
+		async Task AssertDeadlineAsync(Guid taskId, string? saved, bool dateOnly)
+		{
+			using var task = JsonDocument.Parse((await call("taskitem_get", new() { ["id"] = taskId })).Text);
+			task.RootElement.GetProperty("dueAt").GetString().Should().Be(saved);
+			task.RootElement.GetProperty("dueAtIsDateOnly").GetBoolean().Should().Be(dateOnly);
 		}
 	}
 

@@ -7,6 +7,11 @@ public class TaskItem : EntityBase
 	public bool IsCompleted { get; private set; }
 	public bool IsImportant { get; private set; }
 	public DateTime? DueAt { get; private set; }
+	/// <summary>
+	/// True when the user gave the deadline as a calendar date without a time. <see cref="DueAt"/> then holds
+	/// midnight UTC of that date. False for a deadline with a time and when there is no deadline.
+	/// </summary>
+	public bool DueAtIsDateOnly { get; private set; }
 	public DateTime? CompletedAt { get; private set; }
 	public Guid TaskListId { get; private set; }
 	/// <summary>
@@ -113,8 +118,13 @@ public class TaskItem : EntityBase
 		Touch();
 	}
 
-	public void SetDueAt(DateTime? dueAt)
+	/// <summary>Sets, replaces or clears the deadline together with its kind, so that they always match.</summary>
+	/// <exception cref="ArgumentException">A date-only deadline has a time other than midnight.</exception>
+	public void SetDueAt(DateTime? dueAt, bool isDateOnly = false)
 	{
+		if (isDateOnly && dueAt is { } value && value.TimeOfDay != TimeSpan.Zero)
+			throw new ArgumentException("A date-only deadline must be midnight UTC.", nameof(dueAt));
+		DueAtIsDateOnly = isDateOnly && dueAt.HasValue;
 		DueAt = dueAt.HasValue ? DateTime.SpecifyKind(dueAt.Value, DateTimeKind.Utc) : null;
 		Touch();
 	}

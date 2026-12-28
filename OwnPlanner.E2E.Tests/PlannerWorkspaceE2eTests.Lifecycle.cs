@@ -1,6 +1,9 @@
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
+using OwnPlanner.Domain;
+using OwnPlanner.Infrastructure.Persistence;
 
 namespace OwnPlanner.E2E.Tests;
 
@@ -72,15 +75,99 @@ public sealed partial class PlannerWorkspaceE2eTests
 
 		foreach (var zone in new[] { "UTC", "Europe/Warsaw", "America/Los_Angeles" })
 		{
-			var options = CreateContextOptions();
-			options.StorageState = session;
-			options.TimezoneId = zone;
-			options.Locale = "en-US";
-			await using var context = await Browser.NewContextAsync(options);
+			await using var context = await NewContextAsync(session, zone);
 			var page = await context.NewPageAsync();
 			await page.GotoAsync($"/planner/tasks?selected={id}");
 			await Expect(Detail(page.GetByLabel("Tasks details inspector", new() { Exact = true }), "Focus date")).ToHaveTextAsync("10/5/2026");
 		}
+	}
+
+	// TASK-LIFE-07, TASK-LIFE-13, TASK-LIFE-14
+	[Fact]
+	public async Task Cards_ShowDatesAndTimes_InTheUsersTimeZone()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var user = CreateUser();
+		await RegisterAsync(Page, user);
+		await using var mcp = await ConnectMcpAsync(Page, ct);
+		var timed = await CreateDueAsync("2026-10-01T00:30:00+02:00");
+		var dateOnly = await CreateDueAsync("2026-10-05");
+		var midnight = await CreateDueAsync("2026-10-05T00:00:00Z");
+		var unmarkedMidnight = await CreateDueAsync("2026-10-05T00:00");
+		await CallHttpMcpAsync(mcp, "taskitem_set_focus_date", new() { ["id"] = timed, ["focusDate"] = "2026-10-05" }, ct);
+		var goal = (await CallHttpMcpAsync(mcp, "goal_create", new() { ["title"] = "Dated", ["horizon"] = "TargetDate", ["targetDate"] = "2026-10-05" }, ct))
+			.GetProperty("id").GetGuid();
+		var note = (await CallHttpMcpAsync(mcp, "noteitem_create", new() { ["title"] = "Note", ["noteListId"] = WellKnownIds.InboxNoteList, ["content"] = "Text" }, ct))
+			.GetProperty("id").GetGuid();
+		await CallHttpMcpAsync(mcp, "taskitem_update", new() { ["id"] = timed, ["title"] = "Edited" }, ct);
+
+		// The saved moments of the creation and the later edit are replaced, so the test does not depend on the clock.
+		await using (var auth = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>().UseSqlite($"Data Source={Application.AuthDatabasePath}").Options))
+		{
+			var userId = await auth.Users.Where(u => u.Email == user.Email).Select(u => u.Id).SingleAsync(ct);
+			var path = Path.Combine(Application.UserDatabaseDirectory, $"ownplanner-user-{userId}.db");
+			await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={path}").Options);
+			DateTime created = new(2026, 9, 30, 21, 45, 0), edited = new(2026, 9, 30, 22, 30, 0);
+			(await db.TaskItems.Where(t => t.Id == timed).ExecuteUpdateAsync(s => s.SetProperty(t => t.CreatedAt, created).SetProperty(t => t.UpdatedAt, edited), ct)).Should().Be(1);
+			(await db.Goals.Where(g => g.Id == goal).ExecuteUpdateAsync(s => s.SetProperty(g => g.CreatedAt, created).SetProperty(g => g.UpdatedAt, edited), ct)).Should().Be(1);
+			(await db.NoteItems.Where(n => n.Id == note).ExecuteUpdateAsync(s => s.SetProperty(n => n.CreatedAt, created).SetProperty(n => n.UpdatedAt, edited), ct)).Should().Be(1);
+		}
+		var session = await Context.StorageStateAsync();
+
+		var utc = new Shown("9/30/2026, 10:30:00 PM", "10/5/2026, 12:00:00 AM", "9/30/2026, 9:45:00 PM", "9/30/2026, 10:30:00 PM");
+		var warsaw = new Shown("10/1/2026, 12:30:00 AM", "10/5/2026, 2:00:00 AM", "9/30/2026, 11:45:00 PM", "10/1/2026, 12:30:00 AM");
+		var losAngeles = new Shown("9/30/2026, 3:30:00 PM", "10/4/2026, 5:00:00 PM", "9/30/2026, 2:45:00 PM", "9/30/2026, 3:30:00 PM");
+
+		// No selected time zone: the browser's applies.
+		await AssertCardsAsync("UTC", utc);
+		await AssertCardsAsync("Europe/Warsaw", warsaw);
+		await AssertCardsAsync("America/Los_Angeles", losAngeles);
+
+		// The selected time zone wins over the browser's, also when it was saved under its Windows name.
+		foreach (var selected in new[] { "Europe/Warsaw", "Central European Standard Time" })
+		{
+			(await FetchAsync(Page, "/api/weekly-review/settings", "PUT", new { enabled = false, timeZoneId = selected })).Status.Should().Be(200);
+			await AssertCardsAsync("America/Los_Angeles", warsaw);
+			(await FetchAsync(Page, "/api/weekly-review/settings")).Body.GetProperty("timeZoneId").GetString().Should().Be(selected);
+		}
+
+		// Unusable settings: the card still opens, with the browser's time zone.
+		await AssertCardsAsync("America/Los_Angeles", losAngeles, new() { Status = 500, Body = "{}" });
+		await AssertCardsAsync("America/Los_Angeles", losAngeles, new() { ContentType = "application/json", Body = """{"timeZoneId":"Not/AZone","ianaTimeZoneId":"Not/AZone"}""" });
+
+		async Task<Guid> CreateDueAsync(string dueAt)
+			=> (await CallHttpMcpAsync(mcp, "taskitem_create", new(NewTask(dueAt, null, null)) { ["dueAt"] = dueAt }, ct)).GetProperty("id").GetGuid();
+
+		async Task AssertCardsAsync(string browserZone, Shown shown, RouteFulfillOptions? settings = null)
+		{
+			await using var context = await NewContextAsync(session, browserZone);
+			if (settings is not null) await context.RouteAsync("**/api/weekly-review/settings", route => route.FulfillAsync(settings));
+			var page = await context.NewPageAsync();
+			await AssertCardAsync("tasks", timed, ("Due date", shown.Timed), ("Focus date", "10/5/2026"), ("Created", shown.Created), ("Updated", shown.Updated));
+			await AssertCardAsync("tasks", dateOnly, ("Due date", "10/5/2026"));
+			await AssertCardAsync("tasks", midnight, ("Due date", shown.Midnight));
+			await AssertCardAsync("tasks", unmarkedMidnight, ("Due date", shown.Midnight));
+			await AssertCardAsync("goals", goal, ("Target date", "10/5/2026"), ("Created", shown.Created), ("Updated", shown.Updated));
+			await AssertCardAsync("notes", note, ("Created", shown.Created), ("Updated", shown.Updated));
+
+			async Task AssertCardAsync(string section, Guid id, params (string Label, string Value)[] details)
+			{
+				await page.GotoAsync($"/planner/{section}?selected={id}");
+				var card = page.GetByLabel($"{char.ToUpperInvariant(section[0])}{section[1..]} details inspector", new() { Exact = true });
+				foreach (var (label, value) in details) await Expect(Detail(card, label)).ToHaveTextAsync(value);
+			}
+		}
+	}
+
+	private sealed record Shown(string Timed, string Midnight, string Created, string Updated);
+
+	private Task<IBrowserContext> NewContextAsync(string session, string timeZone)
+	{
+		var options = CreateContextOptions();
+		options.StorageState = session;
+		options.TimezoneId = timeZone;
+		options.Locale = "en-US";
+		return Browser.NewContextAsync(options);
 	}
 
 	/// <summary>The value shown under one label of an open card.</summary>
