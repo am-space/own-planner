@@ -98,6 +98,7 @@ public sealed class PlannerController(
 	}
 
 	[HttpGet("tasks/{id}")]
+	[EndpointDescription("Get one task with its full details. A task outside the user's data is reported as missing. [TASK-LIFE-09]")]
 	public async Task<ActionResult<PlannerTaskDetailDto>> GetTask(
 		Guid id,
 		CancellationToken cancellationToken = default)

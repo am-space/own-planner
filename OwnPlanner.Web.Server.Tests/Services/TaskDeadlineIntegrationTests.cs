@@ -9,7 +9,7 @@ namespace OwnPlanner.Web.Server.Tests.Services;
 
 public sealed partial class DirectToolMcpAdapterTests
 {
-	[Theory]
+	[Theory] // TASK-LIFE-05
 	[InlineData(-1, null)]
 	[InlineData(0, "2026-09-21")]
 	[InlineData(1, "invalid")]
@@ -43,7 +43,7 @@ public sealed partial class DirectToolMcpAdapterTests
 		focused.GetProperty("items")[0].GetProperty("id").GetGuid().Should().Be(id);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-09
 	public async Task ClearDeadline_RespectsTenantAndDelegationScopeAndProposalRestrictions()
 	{
 		var ct = TestContext.Current.CancellationToken;

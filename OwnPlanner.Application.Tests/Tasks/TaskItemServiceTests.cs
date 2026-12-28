@@ -76,7 +76,7 @@ public class TaskItemServiceTests
 		item.Classification.Should().Be(TaskClassification.Undecided);
 	}
 
-	[Theory]
+	[Theory] // TASK-LIFE-04, TASK-LIFE-05
 	[InlineData(false, false)]
 	[InlineData(false, true)]
 	[InlineData(true, false)]
@@ -115,7 +115,7 @@ public class TaskItemServiceTests
 		result.GoalId.Should().Be(goal);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-05
 	public async Task UpdateAsync_NullOrOmittedDatePreservesDeadline_AndPositionalCallerCanReplaceIt()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -217,7 +217,7 @@ public class TaskItemServiceTests
 		dto.Id.Should().Be(captured!.Id);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-03
 	public async Task CreateAsync_ThrowsKeyNotFoundException_WhenTaskListNotFound()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -230,7 +230,7 @@ public class TaskItemServiceTests
 			.WithMessage($"TaskList {listId} not found");
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-01
 	public async Task CompleteAsync_Gets_Updates()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -343,7 +343,7 @@ public class TaskItemServiceTests
 		await ReceivedMutation(1, ct);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-04
 	public async Task UpdateAsync_OnlyUpdatesProvidedFields()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -390,7 +390,7 @@ public class TaskItemServiceTests
 		captured!.IsImportant.Should().BeTrue();
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-04
 	public async Task UpdateAsync_UpdatesIsImportant()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -406,7 +406,7 @@ public class TaskItemServiceTests
 		await ReceivedMutation(1, ct);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-07
 	public async Task SetFocusDateAsync_SetsFocusAtAndUpdates()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -422,7 +422,7 @@ public class TaskItemServiceTests
 		await ReceivedMutation(1, ct);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-07
 	public async Task ClearFocusDateAsync_ClearsFocusAtAndUpdates()
 	{
 		var ct = TestContext.Current.CancellationToken;
@@ -474,7 +474,7 @@ public class TaskItemServiceTests
 		dto!.FocusAt.Should().Be(focusDate);
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-02
 	public async Task CreateAsync_SetsGoalId_InDto()
 	{
 		var ct = TestContext.Current.CancellationToken;

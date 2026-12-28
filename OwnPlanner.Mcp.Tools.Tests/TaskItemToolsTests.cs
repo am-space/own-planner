@@ -39,7 +39,7 @@ public class TaskItemToolsTests
 	private static JsonElement AsJson(object result) =>
 		JsonSerializer.SerializeToElement(result, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-	[Theory]
+	[Theory] // TASK-LIFE-02, TASK-LIFE-05
 	[InlineData("2026-08-19T12:00:00Z", "2026-08-19T12:00:00Z")]
 	[InlineData("2026-08-19T00:30:00+02:00", "2026-08-18T22:30:00Z")]
 	[InlineData("2026-08-19T23:30:00-07:00", "2026-08-20T06:30:00Z")]
@@ -60,7 +60,7 @@ public class TaskItemToolsTests
 			dueAt: Arg.Is<DateTime?>(value => value == expected && value.Value.Kind == DateTimeKind.Utc), ct: Arg.Any<CancellationToken>());
 	}
 
-	[Theory]
+	[Theory] // TASK-LIFE-07
 	[InlineData("2026-08-19", "2026-08-19T00:00:00Z")]
 	[InlineData("2026-08-19T12:00:00", "2026-08-19T12:00:00Z")]
 	[InlineData("2026-08-19T23:30:00Z", "2026-08-19T23:30:00Z")]
@@ -85,7 +85,7 @@ public class TaskItemToolsTests
 			Arg.Is<DateTime>(value => value == expected && value.Kind == DateTimeKind.Utc), false, 0, 25, ct);
 	}
 
-	[Theory]
+	[Theory] // TASK-LIFE-07
 	[InlineData(null)]
 	[InlineData("")]
 	[InlineData(" ")]
@@ -99,7 +99,7 @@ public class TaskItemToolsTests
 		await _service.Received(1).ClearFocusDateAsync(id, Arg.Any<CancellationToken>());
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-07
 	public async Task FocusDates_InvalidInput_ReturnsErrorsWithoutServiceCalls()
 	{
 		var set = AsJson(await _tools.SetTaskFocusDate(Guid.NewGuid(), "invalid"));
@@ -168,7 +168,7 @@ public class TaskItemToolsTests
 		JsonSerializer.SerializeToElement(list, TaskToolSerialization.Options).TryGetProperty("dueAt", out _).Should().BeFalse();
 	}
 
-	[Theory]
+	[Theory] // TASK-LIFE-05
 	[InlineData(null)]
 	[InlineData("2026-09-20")]
 	[InlineData("not a date")]
@@ -184,7 +184,7 @@ public class TaskItemToolsTests
 		await _service.Received(1).UpdateAsync(dto.Id, ct: Arg.Any<CancellationToken>(), clearDueAt: true);
 	}
 
-	[Theory]
+	[Theory] // TASK-LIFE-05, TASK-LIFE-06
 	[InlineData(null)]
 	[InlineData("")]
 	[InlineData("2026-09-20")]
@@ -195,7 +195,7 @@ public class TaskItemToolsTests
 		await _service.Received(1).UpdateAsync(id, dueAt: string.IsNullOrEmpty(dueAt) ? null : new DateTime(2026, 9, 20), ct: Arg.Any<CancellationToken>());
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-06
 	public async Task UpdateTask_InvalidDate_ReturnsErrorBeforeAnyMutation()
 	{
 		var json = AsJson(await _tools.UpdateTask(Guid.NewGuid(), title: "Must not change", dueAt: "invalid"));

@@ -51,7 +51,7 @@ public sealed class TenantIsolationE2eTests(E2eWebApplicationFactory application
 		await Expect(secondUserPage.GetByText("User B task list is isolated.", new() { Exact = true })).ToBeVisibleAsync();
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-09
 	public async Task PlannerApi_IsolatesEveryReadSurface_AndRejectsUnauthenticatedRequests()
 	{
 		await RegisterAsync(Page, CreateUser());

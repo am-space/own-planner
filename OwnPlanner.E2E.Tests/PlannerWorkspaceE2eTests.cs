@@ -55,7 +55,7 @@ public sealed partial class PlannerWorkspaceE2eTests(E2eWebApplicationFactory ap
 		await Expect(Page.GetByText(restoreTitle, new() { Exact = true }).First).ToBeVisibleAsync();
 	}
 
-	[Fact]
+	[Fact] // TASK-LIFE-02
 	public async Task TaskWorkspace_PreservesChatAndUrlState_WhileInspectingReadOnlyDetails()
 	{
 		await Page.SetViewportSizeAsync(1440, 900);

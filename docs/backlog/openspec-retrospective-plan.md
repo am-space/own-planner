@@ -81,6 +81,10 @@ the starting point. Recalculate them when contracts change.
 
 ## First PR after plan approval
 
+**Done.** The result is the [task lifecycle specification](../../openspec/specs/task-lifecycle/spec.md).
+The [archived change](../../openspec/changes/archive/2026-12-28-baseline-task-lifecycle/verification.md)
+holds the evidence and the open discrepancies. The description below is the original scope.
+
 The proposed change is `baseline-task-lifecycle`. Start with an ordinary task in an existing
 list. Create and edit it through MCP, inspect it in Tasks, complete it and reopen it.
 The list, permissions and goal serve as scenario preconditions. The full rules for Trash,

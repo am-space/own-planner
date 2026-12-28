@@ -86,7 +86,10 @@ export default function PlannerPage({ section }: PlannerPageProps) {
   );
 }
 
-/** @screen /planner/tasks */
+/**
+ * @screen /planner/tasks
+ * @requirement TASK-LIFE-02
+ */
 function TaskBrowser({
   filterOptions,
   filterOptionsError,
