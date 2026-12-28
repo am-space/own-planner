@@ -230,6 +230,20 @@ public class TaskItemServiceTests
 			.WithMessage($"TaskList {listId} not found");
 	}
 
+	[Fact] // TASK-LIFE-11
+	public async Task CreateAsync_ArchivedList_IsRejectedWithoutSaving()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var list = new TaskList("Archived");
+		list.Archive();
+		_taskListRepo.GetAsync(list.Id, ct).Returns(list);
+
+		var act = () => _svc.CreateAsync("title", list.Id, ct: ct);
+
+		await act.Should().ThrowAsync<KeyNotFoundException>().WithMessage($"TaskList {list.Id} is archived");
+		await _repo.DidNotReceiveWithAnyArgs().AddAsync(default!, ct);
+	}
+
 	[Fact] // TASK-LIFE-01
 	public async Task CompleteAsync_Gets_Updates()
 	{

@@ -115,6 +115,30 @@ public sealed class TaskLifecycleTests : IAsyncLifetime
 		(await ExpectOnlyAsync(before with { FocusAt = null })).DueAt.Should().Be(Deadline);
 	}
 
+	[Fact] // TASK-LIFE-11
+	public async Task ArchivedList_RejectsNewTasksUntilUnarchived_AndKeepsItsTasksUsable()
+	{
+		var lists = new TaskListService(new TaskListRepository(_factory));
+		var before = await CreateFullTaskAsync();
+		await lists.ArchiveAsync(before.TaskListId, Ct);
+
+		(await ReadAsync(before.Id)).Should().Be(before);
+		var create = () => Service.CreateAsync("New task", before.TaskListId, ct: Ct);
+		await create.Should().ThrowAsync<KeyNotFoundException>().WithMessage($"TaskList {before.TaskListId} is archived");
+		(await Service.ListAsync(ct: Ct)).Should().ContainSingle().Which.Id.Should().Be(before.Id);
+
+		await Service.UpdateAsync(before.Id, title: "New title", ct: Ct);
+		before = await ExpectOnlyAsync(before with { Title = "New title" });
+		await Service.CompleteAsync(before.Id, Ct);
+		var completed = await ReadAsync(before.Id);
+		completed.IsCompleted.Should().BeTrue();
+		completed.TaskListId.Should().Be(before.TaskListId);
+
+		await lists.UnarchiveAsync(before.TaskListId, Ct);
+		var created = await create();
+		(await Service.ListByTaskListAsync(before.TaskListId, ct: Ct)).Select(x => x.Id).Should().BeEquivalentTo([before.Id, created.Id]);
+	}
+
 	private async Task<TaskItemDto> CreateFullTaskAsync()
 	{
 		var list = new TaskList("List");

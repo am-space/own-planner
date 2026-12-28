@@ -93,6 +93,13 @@ See [ADR-0023](adr/0023-explicit-task-deadline-clearing.md) and `TASK-LIFE-05` a
 creates nothing. Omitted, null and empty-string values create a task without a deadline. See
 `TASK-LIFE-10` in the same specification.
 
+## Creating tasks in archived lists
+
+`taskitem_create` rejects an archived list with `TaskList <id> is archived` and creates nothing. This
+applies to in-process chat, HTTP MCP and stdio. Tasks already in the list can still be read and
+changed, and creation works again after `tasklist_unarchive`. See `TASK-LIFE-11` in the
+[task lifecycle specification](../openspec/specs/task-lifecycle/spec.md).
+
 ## Dynamic chat skills
 
 General is the default for new web/API and console chats, web resets and missing frontend mode

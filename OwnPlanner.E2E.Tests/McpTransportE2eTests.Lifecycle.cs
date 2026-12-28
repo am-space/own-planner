@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using OwnPlanner.Domain;
 using OwnPlanner.Web.Server.Services;
 
 namespace OwnPlanner.E2E.Tests;
@@ -13,7 +14,7 @@ public sealed partial class McpTransportE2eTests
 	/// <summary>Calls a tool as one user and returns the raw answer, including an error the channel reports itself.</summary>
 	private delegate Task<(bool Failed, string Text)> ToolCall(string tool, Dictionary<string, object?> args);
 
-	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11
 	[Fact]
 	public async Task Http_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -28,7 +29,7 @@ public sealed partial class McpTransportE2eTests
 		await AssertCreationAndIsolationAsync(Through(owner, timeout.Token), Through(stranger, timeout.Token));
 	}
 
-	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11
 	[Fact]
 	public async Task Stdio_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -48,7 +49,7 @@ public sealed partial class McpTransportE2eTests
 		}
 	}
 
-	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10, TASK-LIFE-11
 	[Fact]
 	public async Task InProcess_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -87,6 +88,10 @@ public sealed partial class McpTransportE2eTests
 		(await CountAsync(owner)).Should().Be(1);
 
 		await AssertCreationDeadlinesAsync(owner, listId);
+		var archivedListId = await AssertArchivedListAsync(owner, contextId, listId);
+		var ownerCount = await CountAsync(owner);
+		await AssertSameAsMissingAsync("taskitem_create", "taskListId", archivedListId, new() { ["title"] = "Intruder" });
+		(await CountAsync(owner)).Should().Be(ownerCount);
 
 		await AssertSameAsMissingAsync("taskitem_get", "id", taskId, []);
 		await AssertSameAsMissingAsync("taskitem_update", "id", taskId, new() { ["title"] = "Intruder" });
@@ -145,6 +150,60 @@ public sealed partial class McpTransportE2eTests
 		}
 	}
 
+	/// <summary>Returns the ID of a list that is archived again at the end.</summary>
+	private static async Task<Guid> AssertArchivedListAsync(ToolCall call, Guid contextId, Guid activeListId)
+	{
+		var listId = await CreatedIdAsync(call, "tasklist_create", new() { ["title"] = "Archived", ["contextId"] = contextId });
+		var taskId = await CreatedIdAsync(call, "taskitem_create", new()
+		{
+			["title"] = "Existing", ["taskListId"] = listId, ["description"] = "Details", ["dueAt"] = "2026-10-05",
+		});
+		var before = await call("taskitem_get", new() { ["id"] = taskId });
+		await SucceedsAsync("tasklist_archive", new() { ["id"] = listId });
+		(await call("taskitem_get", new() { ["id"] = taskId })).Should().Be(before);
+
+		var initial = await CountAsync(call);
+		var request = new Dictionary<string, object?> { ["title"] = "New task", ["taskListId"] = listId };
+		var (failed, text) = await call("taskitem_create", request);
+		failed.Should().BeTrue("an archived list accepts no new tasks");
+		using (var error = JsonDocument.Parse(text))
+			error.RootElement.GetProperty("error").GetString().Should().Be($"TaskList {listId} is archived");
+		(await CountAsync(call)).Should().Be(initial);
+		(await ReadAsync("tasklist_get", listId)).GetProperty("isArchived").GetBoolean().Should().BeTrue();
+
+		foreach (var available in new[] { WellKnownIds.InboxTaskList, activeListId })
+		{
+			var id = await CreatedIdAsync(call, "taskitem_create", new(request) { ["taskListId"] = available });
+			(await ReadAsync("taskitem_get", id)).GetProperty("taskListId").GetGuid().Should().Be(available);
+		}
+
+		await SucceedsAsync("taskitem_update", new() { ["id"] = taskId, ["title"] = "Renamed" });
+		await SucceedsAsync("taskitem_complete", new() { ["id"] = taskId });
+		var changed = await ReadAsync("taskitem_get", taskId);
+		changed.GetProperty("title").GetString().Should().Be("Renamed");
+		changed.GetProperty("isCompleted").GetBoolean().Should().BeTrue();
+		changed.GetProperty("taskListId").GetGuid().Should().Be(listId);
+
+		await SucceedsAsync("tasklist_unarchive", new() { ["id"] = listId });
+		var createdId = await CreatedIdAsync(call, "taskitem_create", request);
+		(await ReadAsync("taskitem_get", createdId)).GetProperty("taskListId").GetGuid().Should().Be(listId);
+		(await CountAsync(call, listId)).Should().Be(2, "the list holds its earlier task and exactly one new task");
+		await SucceedsAsync("tasklist_archive", new() { ["id"] = listId });
+		return listId;
+
+		async Task SucceedsAsync(string tool, Dictionary<string, object?> args)
+		{
+			var result = await call(tool, args);
+			result.Failed.Should().BeFalse(result.Text);
+		}
+
+		async Task<JsonElement> ReadAsync(string tool, Guid id)
+		{
+			using var document = JsonDocument.Parse((await call(tool, new() { ["id"] = id })).Text);
+			return document.RootElement.Clone();
+		}
+	}
+
 	private static async Task<Guid> CreatedIdAsync(ToolCall call, string tool, Dictionary<string, object?> args)
 	{
 		var (failed, text) = await call(tool, args);
@@ -153,9 +212,9 @@ public sealed partial class McpTransportE2eTests
 		return document.RootElement.GetProperty("id").GetGuid();
 	}
 
-	private static async Task<int> CountAsync(ToolCall call)
+	private static async Task<int> CountAsync(ToolCall call, Guid? listId = null)
 	{
-		using var document = JsonDocument.Parse((await call("taskitem_list_items", new() { ["includeCompleted"] = true })).Text);
+		using var document = JsonDocument.Parse((await call("taskitem_list_items", new() { ["includeCompleted"] = true, ["taskListId"] = listId })).Text);
 		return document.RootElement.GetProperty("totalCount").GetInt32();
 	}
 

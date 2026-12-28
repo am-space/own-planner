@@ -18,10 +18,12 @@ public class TaskItemService(ITaskItemRepository repository, ITaskListRepository
 
 	public async Task<TaskItemDto> CreateAsync(string title, Guid taskListId, string? description = null, DateTime? dueAt = null, bool isImportant = false, Guid? goalId = null, CancellationToken ct = default, TaskClassification classification = TaskClassification.Undecided)
 	{
-		// Validate that the task list exists
+		// Validate that the task list exists and accepts new tasks
 		var taskList = await _taskListRepository.GetAsync(taskListId, ct);
 		if (taskList is null)
 			throw new KeyNotFoundException($"TaskList {taskListId} not found");
+		if (taskList.IsArchived)
+			throw new KeyNotFoundException($"TaskList {taskListId} is archived");
 
 		var item = new TaskItem(title, taskListId, description, dueAt, isImportant, goalId);
 		item.SetClassification(classification);
