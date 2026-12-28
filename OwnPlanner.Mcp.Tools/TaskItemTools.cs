@@ -28,7 +28,7 @@ public class TaskItemTools
 		_calendar = calendar;
 	}
 
-	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03]")]
+	[McpServerTool(Name = "taskitem_create"), Description("Create a task. TaskListId is required. dueAt is optional and should be used only for real deadlines (external or fixed commitments). Optional classification records the user's own explicit choice: Undecided, Green (moves toward a result), Red (keeps what is achieved) or Excluded (user declined to classify). Omit it unless the user stated it; never infer it. Returns task information. [TASK-LIFE-02] [TASK-LIFE-03] [TASK-LIFE-10]")]
 	public async Task<object> CreateTask(string title, Guid taskListId, string? description = null, string? dueAt = null, Guid? goalId = null, string? classification = null)
 	{
 		var selected = TaskClassification.Undecided;
@@ -36,9 +36,8 @@ public class TaskItemTools
 			return new { error = TaskClassificationNames.Expected };
 		try
 		{
-			DateTime? dueDate = null;
-			if (!string.IsNullOrEmpty(dueAt) && TryParseDeadline(dueAt, out var parsed))
-				dueDate = parsed;
+			if (!TryReadDeadline(dueAt, out var dueDate))
+				return new { error = InvalidDeadline };
 
 			var dto = await _service.CreateAsync(title, taskListId, description, dueDate, goalId: goalId, classification: selected);
 			return dto;
@@ -74,13 +73,8 @@ public class TaskItemTools
 		try
 		{
 			DateTime? dueDate = null;
-			if (!clearDueAt && !string.IsNullOrEmpty(dueAt))
-			{
-				if (TryParseDeadline(dueAt, out var parsed))
-					dueDate = parsed;
-				else
-					return new { error = "Invalid date format for dueAt" };
-			}
+			if (!clearDueAt && !TryReadDeadline(dueAt, out dueDate))
+				return new { error = InvalidDeadline };
 
 			var dto = await _service.UpdateAsync(id, title, description, dueDate, goalId: goalId, clearGoalId: clearGoalId, clearDueAt: clearDueAt);
 			return dto;
@@ -265,6 +259,18 @@ public class TaskItemTools
 		{
 			return new { error = ex.Message };
 		}
+	}
+
+	private const string InvalidDeadline = "Invalid date format for dueAt";
+
+	/// <summary>Reads an optional deadline. Null and an empty string mean that none was given; any other unreadable text is invalid.</summary>
+	private static bool TryReadDeadline(string? value, out DateTime? date)
+	{
+		date = null;
+		if (string.IsNullOrEmpty(value)) return true;
+		if (!TryParseDeadline(value, out var parsed)) return false;
+		date = parsed;
+		return true;
 	}
 
 	private static bool TryParseDeadline(string value, out DateTime date) =>

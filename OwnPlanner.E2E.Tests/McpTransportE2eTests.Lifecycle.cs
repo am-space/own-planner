@@ -13,7 +13,7 @@ public sealed partial class McpTransportE2eTests
 	/// <summary>Calls a tool as one user and returns the raw answer, including an error the channel reports itself.</summary>
 	private delegate Task<(bool Failed, string Text)> ToolCall(string tool, Dictionary<string, object?> args);
 
-	// TASK-LIFE-03, TASK-LIFE-09
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10
 	[Fact]
 	public async Task Http_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -28,7 +28,7 @@ public sealed partial class McpTransportE2eTests
 		await AssertCreationAndIsolationAsync(Through(owner, timeout.Token), Through(stranger, timeout.Token));
 	}
 
-	// TASK-LIFE-03, TASK-LIFE-09
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10
 	[Fact]
 	public async Task Stdio_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -48,7 +48,7 @@ public sealed partial class McpTransportE2eTests
 		}
 	}
 
-	// TASK-LIFE-03, TASK-LIFE-09
+	// TASK-LIFE-03, TASK-LIFE-09, TASK-LIFE-10
 	[Fact]
 	public async Task InProcess_RejectsInvalidCreation_AndKeepsTasksPrivate()
 	{
@@ -86,6 +86,8 @@ public sealed partial class McpTransportE2eTests
 		await AssertSameAsMissingAsync("taskitem_create", "taskListId", listId, new() { ["title"] = "Intruder" });
 		(await CountAsync(owner)).Should().Be(1);
 
+		await AssertCreationDeadlinesAsync(owner, listId);
+
 		await AssertSameAsMissingAsync("taskitem_get", "id", taskId, []);
 		await AssertSameAsMissingAsync("taskitem_update", "id", taskId, new() { ["title"] = "Intruder" });
 		await AssertSameAsMissingAsync("taskitem_update", "id", taskId, new() { ["dueAt"] = "2026-11-02" });
@@ -109,6 +111,37 @@ public sealed partial class McpTransportE2eTests
 					.Should().OnlyContain(x => x == id, "{0} may repeat only the requested ID", tool);
 				return text.Replace(id.ToString(), "<id>", StringComparison.OrdinalIgnoreCase);
 			}
+		}
+	}
+
+	private static async Task AssertCreationDeadlinesAsync(ToolCall call, Guid listId)
+	{
+		var initial = await CountAsync(call);
+		var request = new Dictionary<string, object?> { ["title"] = "Deadline", ["taskListId"] = listId };
+		foreach (var invalid in new[] { "invalid", "2026-02-30", "   " })
+		{
+			var (failed, text) = await call("taskitem_create", new(request) { ["dueAt"] = invalid });
+			failed.Should().BeTrue("{0} is not a deadline", invalid);
+			using var error = JsonDocument.Parse(text);
+			error.RootElement.GetProperty("error").GetString().Should().Be("Invalid date format for dueAt");
+		}
+		(await CountAsync(call)).Should().Be(initial, "a rejected request creates nothing");
+
+		// The first valid request also corrects the rejected ones: it must add exactly one task.
+		var expected = initial;
+		foreach (var (dueAt, saved) in new (object? DueAt, string? Saved)[]
+		{
+			("2026-10-01T00:30:00+02:00", "2026-09-30T22:30:00"), ("2026-11-02", "2026-11-02T00:00:00"), ("", null), (null, null),
+		})
+			await CreateAsync(new(request) { ["dueAt"] = dueAt }, saved);
+		await CreateAsync(request, null);
+
+		async Task CreateAsync(Dictionary<string, object?> args, string? saved)
+		{
+			var id = await CreatedIdAsync(call, "taskitem_create", args);
+			(await CountAsync(call)).Should().Be(++expected);
+			using var task = JsonDocument.Parse((await call("taskitem_get", new() { ["id"] = id })).Text);
+			task.RootElement.GetProperty("dueAt").GetString().Should().Be(saved);
 		}
 	}
 

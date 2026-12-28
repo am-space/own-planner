@@ -110,14 +110,28 @@ public class TaskItemToolsTests
 		_service.ReceivedCalls().Should().BeEmpty();
 	}
 
-	[Fact]
-	public async Task CreateTask_InvalidDeadline_PreservesLegacyCreationWithoutDeadline()
+	[Theory] // TASK-LIFE-10
+	[InlineData("invalid")]
+	[InlineData("2026-02-30")]
+	[InlineData("   ")]
+	public async Task CreateTask_InvalidDeadline_ReturnsErrorWithoutCreating(string dueAt)
+	{
+		var json = AsJson(await _tools.CreateTask("Must not exist", Guid.NewGuid(), dueAt: dueAt));
+
+		json.GetProperty("error").GetString().Should().Be("Invalid date format for dueAt");
+		_service.ReceivedCalls().Should().BeEmpty();
+	}
+
+	[Theory] // TASK-LIFE-10
+	[InlineData(null)]
+	[InlineData("")]
+	public async Task CreateTask_EmptyDeadline_CreatesWithoutDeadline(string? dueAt)
 	{
 		var listId = Guid.NewGuid();
 
-		await _tools.CreateTask("Legacy", listId, dueAt: "invalid");
+		await _tools.CreateTask("No deadline", listId, dueAt: dueAt);
 
-		await _service.Received(1).CreateAsync("Legacy", listId, dueAt: null, ct: Arg.Any<CancellationToken>());
+		await _service.Received(1).CreateAsync("No deadline", listId, dueAt: null, ct: Arg.Any<CancellationToken>());
 	}
 
 	[Theory]

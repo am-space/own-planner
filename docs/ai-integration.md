@@ -89,6 +89,10 @@ There is no separate HTTP task-update endpoint or client deadline editor, and no
 See [ADR-0023](adr/0023-explicit-task-deadline-clearing.md) and `TASK-LIFE-05` and `TASK-LIFE-06` in the
 [task lifecycle specification](../openspec/specs/task-lifecycle/spec.md).
 
+`taskitem_create` rejects an invalid nonempty `dueAt` with the same error as `taskitem_update` and
+creates nothing. Omitted, null and empty-string values create a task without a deadline. See
+`TASK-LIFE-10` in the same specification.
+
 ## Dynamic chat skills
 
 General is the default for new web/API and console chats, web resets and missing frontend mode
